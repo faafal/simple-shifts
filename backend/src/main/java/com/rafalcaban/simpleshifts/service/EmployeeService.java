@@ -4,6 +4,7 @@ import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceType;
 import com.rafalcaban.simpleshifts.mapper.EmployeeMapper;
 import com.rafalcaban.simpleshifts.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +15,6 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class EmployeeService {
-
-    private static final String RESOURCE_NAME = "Employee";
 
     private final EmployeeRepository repository;
     private final EmployeeMapper mapper;
@@ -40,7 +39,7 @@ public class EmployeeService {
      */
     public EmployeeResponse getById(Long id) {
         Employee employee = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(RESOURCE_NAME, id));
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
 
         return mapper.toResponse(employee);
     }
@@ -72,7 +71,7 @@ public class EmployeeService {
      * @throws IllegalArgumentException  if any of the provided names is blank
      */
     public EmployeeResponse update(Long id, EmployeeRequest employeeRequest) {
-        Employee employee = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(RESOURCE_NAME, id));
+        Employee employee = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
         employee.update(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
         return mapper.toResponse(repository.save(employee));
     }
@@ -85,7 +84,7 @@ public class EmployeeService {
      */
     public void delete(Long id) {
         if (!repository.existsById(id)) {
-            throw new ResourceNotFoundException(RESOURCE_NAME, id);
+            throw new ResourceNotFoundException(ResourceType.EMPLOYEE, id);
         }
         repository.deleteById(id);
     }
