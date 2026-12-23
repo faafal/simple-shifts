@@ -44,4 +44,10 @@ public class EmployeeService {
         }
         repository.deleteById(id);
     }
+
+    public EmployeeResponse update(EmployeeRequest employeeRequest, long id) {
+        Employee employee = repository.findById(id).orElseThrow(() -> new EmployeeNotFoundException(id));
+        employee.update(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
+        return mapper.toResponse(repository.save(employee));
+    }
 }

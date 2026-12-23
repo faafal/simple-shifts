@@ -21,9 +21,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
@@ -126,5 +124,46 @@ class EmployeeServiceTest {
                 .hasMessage("Employee not found for id: 99");
 
         verify(repository, never()).deleteById(any());
+    }
+
+    @Test
+    void shouldUpdateEmployeeAndSaveItToDb() {
+        Employee employee = new Employee("Jan", "Nowak");
+        ReflectionTestUtils.setField(employee, "id", 1L);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(employee));
+        when(repository.save(employee)).thenReturn(employee);
+
+        EmployeeResponse employeeResponse = service.update(new EmployeeRequest("Maria", "Nowak", "Maria Nowak"), 1L);
+
+        assertThat(employeeResponse.firstName()).isEqualTo("Maria");
+        assertThat(employeeResponse.lastName()).isEqualTo("Nowak");
+        assertThat(employeeResponse.displayName()).isEqualTo("Maria Nowak");
+        assertThat(employeeResponse.id()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldThrowEmployeeNotFoundException() {
+        when(repository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(new EmployeeRequest("Jan", "Nowak", "Jan Nowak"), 1L))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessage("Employee not found for id: 1");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowIllegalArgumentExceptionWhenNameIsBlank() {
+        EmployeeRequest employeeToUpdate = new EmployeeRequest(" ", "Nowak", "Jan Nowak");
+
+        Employee employee = new Employee("Jan", "Nowak");
+        ReflectionTestUtils.setField(employee, "id", 1L);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(employee));
+
+        assertThatThrownBy(() -> service.update(employeeToUpdate, 1L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("First name must not be blank");
+        verify(repository, never()).save(any());
     }
 }

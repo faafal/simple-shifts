@@ -9,13 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -51,6 +45,16 @@ public class EmployeeController {
         try {
             service.delete(id);
             return ResponseEntity.noContent().build();
+        } catch (EmployeeNotFoundException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+            return ResponseEntity.of(problem).build();
+        }
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<EmployeeResponse> update(@Valid @RequestBody EmployeeRequest employeeRequest, @PathVariable Long id) {
+        try {
+            return ResponseEntity.status(HttpStatus.OK).body(service.update(employeeRequest, id));
         } catch (EmployeeNotFoundException e) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
             return ResponseEntity.of(problem).build();

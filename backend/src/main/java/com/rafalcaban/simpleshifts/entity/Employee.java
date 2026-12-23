@@ -45,6 +45,14 @@ public class Employee {
         this.displayName = requireNotBlank(displayName, ValidationMessages.DISPLAY_NAME_BLANK);
     }
 
+    public void update(String firstName, String lastName, String displayName) {
+        this.firstName = requireNotBlank(firstName, ValidationMessages.FIRST_NAME_BLANK);
+        this.lastName = requireNotBlank(lastName, ValidationMessages.LAST_NAME_BLANK);
+        this.displayName = displayName == null
+                ? this.firstName + " " + this.lastName
+                : requireNotBlank(displayName, ValidationMessages.DISPLAY_NAME_BLANK);
+    }
+
     private static String requireNotBlank(String value, String message) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(message);
