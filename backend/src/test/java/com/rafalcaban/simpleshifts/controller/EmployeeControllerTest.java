@@ -17,7 +17,6 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,30 +36,6 @@ class EmployeeControllerTest {
 
     @MockitoBean
     private EmployeeService service;
-
-    @Test
-    void shouldReturnEmployeeWhenFound() throws Exception {
-        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
-        when(service.getById(50L))
-                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", createdAt));
-
-        mockMvc.perform(get("/api/v1/employees/50"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(50))
-                .andExpect(jsonPath("$.firstName").value("Jan"))
-                .andExpect(jsonPath("$.lastName").value("Kowalski"))
-                .andExpect(jsonPath("$.displayName").value("Janek"))
-                .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
-    }
-
-    @Test
-    void shouldReturnNotFoundWhenEmployeeDoesNotExist() throws Exception {
-        when(service.getById(99L)).thenThrow(new EmployeeNotFoundException(99L));
-
-        mockMvc.perform(get("/api/v1/employees/99"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
-    }
 
     @Test
     void shouldReturnAllEmployees() throws Exception {
@@ -92,6 +67,30 @@ class EmployeeControllerTest {
         mockMvc.perform(get("/api/v1/employees"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldReturnEmployeeWhenFound() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.getById(50L))
+                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", createdAt));
+
+        mockMvc.perform(get("/api/v1/employees/50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(50))
+                .andExpect(jsonPath("$.firstName").value("Jan"))
+                .andExpect(jsonPath("$.lastName").value("Kowalski"))
+                .andExpect(jsonPath("$.displayName").value("Janek"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenEmployeeDoesNotExist() throws Exception {
+        when(service.getById(99L)).thenThrow(new EmployeeNotFoundException(99L));
+
+        mockMvc.perform(get("/api/v1/employees/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
     }
 
     @Test
@@ -143,26 +142,9 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void shouldDeleteEmployeeWhenFound() throws Exception {
-        mockMvc.perform(delete("/api/v1/employees/50"))
-                .andExpect(status().isNoContent());
-
-        verify(service).delete(50L);
-    }
-
-    @Test
-    void shouldReturnNotFoundWhenDeletingEmployeeThatDoesNotExist() throws Exception {
-        doThrow(new EmployeeNotFoundException(99L)).when(service).delete(99L);
-
-        mockMvc.perform(delete("/api/v1/employees/99"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
-    }
-
-    @Test
     void shouldUpdateEmployeeWhenFound() throws Exception {
         Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
-        when(service.update(new EmployeeRequest("Maria", "Nowak", "Marysia"), 1L))
+        when(service.update(1L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
                 .thenReturn(new EmployeeResponse(1L, "Maria", "Nowak", "Marysia", createdAt));
 
         mockMvc.perform(put("/api/v1/employees/1")
@@ -184,7 +166,7 @@ class EmployeeControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenUpdatingEmployeeThatDoesNotExist() throws Exception {
-        when(service.update(new EmployeeRequest("Maria", "Nowak", "Marysia"), 99L))
+        when(service.update(99L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
                 .thenThrow(new EmployeeNotFoundException(99L));
 
         mockMvc.perform(put("/api/v1/employees/99")
@@ -213,6 +195,23 @@ class EmployeeControllerTest {
                                 """))
                 .andExpect(status().isBadRequest());
 
-        verify(service, never()).update(any(), anyLong());
+        verify(service, never()).update(any(), any());
+    }
+
+    @Test
+    void shouldDeleteEmployeeWhenFound() throws Exception {
+        mockMvc.perform(delete("/api/v1/employees/50"))
+                .andExpect(status().isNoContent());
+
+        verify(service).delete(50L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeletingEmployeeThatDoesNotExist() throws Exception {
+        doThrow(new EmployeeNotFoundException(99L)).when(service).delete(99L);
+
+        mockMvc.perform(delete("/api/v1/employees/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
     }
 }

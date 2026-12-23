@@ -8,11 +8,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmployeeMapper {
 
-    public Employee toEntity(EmployeeRequest request) {
-        if (request.displayName() == null) {
-            return new Employee(request.firstName(), request.lastName());
+    public Employee toEntity(EmployeeRequest employeeRequest) {
+        if (employeeRequest.displayName() == null) {
+            return new Employee(employeeRequest.firstName(), employeeRequest.lastName());
         }
-        return new Employee(request.firstName(), request.lastName(), request.displayName());
+        return new Employee(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
     }
 
     public EmployeeResponse toResponse(Employee employee) {

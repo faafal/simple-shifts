@@ -18,6 +18,12 @@ public class EmployeeService {
     private final EmployeeRepository repository;
     private final EmployeeMapper mapper;
 
+    public List<EmployeeResponse> getAll() {
+        return repository.findAll().stream()
+                .map(mapper::toResponse)
+                .toList();
+    }
+
     public EmployeeResponse getById(Long id) {
         Employee employee = repository.findById(id)
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
@@ -25,17 +31,17 @@ public class EmployeeService {
         return mapper.toResponse(employee);
     }
 
-    public List<EmployeeResponse> getAll() {
-        return repository.findAll().stream()
-                .map(mapper::toResponse)
-                .toList();
-    }
-
-    public EmployeeResponse create(EmployeeRequest request) {
-        Employee employee = mapper.toEntity(request);
+    public EmployeeResponse create(EmployeeRequest employeeRequest) {
+        Employee employee = mapper.toEntity(employeeRequest);
         Employee savedEmployee = repository.save(employee);
 
         return mapper.toResponse(savedEmployee);
+    }
+
+    public EmployeeResponse update(Long id, EmployeeRequest employeeRequest) {
+        Employee employee = repository.findById(id).orElseThrow(() -> new EmployeeNotFoundException(id));
+        employee.update(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
+        return mapper.toResponse(repository.save(employee));
     }
 
     public void delete(Long id) {
@@ -43,11 +49,5 @@ public class EmployeeService {
             throw new EmployeeNotFoundException(id);
         }
         repository.deleteById(id);
-    }
-
-    public EmployeeResponse update(EmployeeRequest employeeRequest, long id) {
-        Employee employee = repository.findById(id).orElseThrow(() -> new EmployeeNotFoundException(id));
-        employee.update(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
-        return mapper.toResponse(repository.save(employee));
     }
 }

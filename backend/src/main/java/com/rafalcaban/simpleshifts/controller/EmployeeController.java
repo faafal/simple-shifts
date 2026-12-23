@@ -25,6 +25,13 @@ public class EmployeeController {
 
     private final EmployeeService service;
 
+    @Operation(summary = "Get all employees")
+    @ApiResponse(responseCode = "200", description = "List of employees, may be empty")
+    @GetMapping
+    public ResponseEntity<List<EmployeeResponse>> getAll() {
+        return ResponseEntity.ok(service.getAll());
+    }
+
     @Operation(summary = "Get employee by id")
     @ApiResponse(responseCode = "200", description = "Employee found")
     @ApiResponse(responseCode = "404", description = "Employee not found")
@@ -38,19 +45,26 @@ public class EmployeeController {
         }
     }
 
-    @Operation(summary = "Get all employees")
-    @ApiResponse(responseCode = "200", description = "List of employees, may be empty")
-    @GetMapping
-    public ResponseEntity<List<EmployeeResponse>> getAll() {
-        return ResponseEntity.ok(service.getAll());
-    }
-
     @Operation(summary = "Create employee")
     @ApiResponse(responseCode = "201", description = "Employee created")
     @ApiResponse(responseCode = "400", description = "Invalid request data")
     @PostMapping
-    public ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
+    public ResponseEntity<EmployeeResponse> create(@Valid @RequestBody EmployeeRequest employeeRequest) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(employeeRequest));
+    }
+
+    @Operation(summary = "Update employee", description = "Replaces all editable fields of the employee")
+    @ApiResponse(responseCode = "200", description = "Employee updated")
+    @ApiResponse(responseCode = "400", description = "Invalid request data")
+    @ApiResponse(responseCode = "404", description = "Employee not found")
+    @PutMapping("/{id}")
+    public ResponseEntity<EmployeeResponse> update(@PathVariable Long id, @Valid @RequestBody EmployeeRequest employeeRequest) {
+        try {
+            return ResponseEntity.status(HttpStatus.OK).body(service.update(id, employeeRequest));
+        } catch (EmployeeNotFoundException e) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+            return ResponseEntity.of(problem).build();
+        }
     }
 
     @Operation(summary = "Delete employee by id")
@@ -61,20 +75,6 @@ public class EmployeeController {
         try {
             service.delete(id);
             return ResponseEntity.noContent().build();
-        } catch (EmployeeNotFoundException e) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
-            return ResponseEntity.of(problem).build();
-        }
-    }
-
-    @Operation(summary = "Update employee", description = "Replaces all editable fields of the employee")
-    @ApiResponse(responseCode = "200", description = "Employee updated")
-    @ApiResponse(responseCode = "400", description = "Invalid request data")
-    @ApiResponse(responseCode = "404", description = "Employee not found")
-    @PutMapping("/{id}")
-    public ResponseEntity<EmployeeResponse> update(@Valid @RequestBody EmployeeRequest employeeRequest, @PathVariable Long id) {
-        try {
-            return ResponseEntity.status(HttpStatus.OK).body(service.update(employeeRequest, id));
         } catch (EmployeeNotFoundException e) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
             return ResponseEntity.of(problem).build();

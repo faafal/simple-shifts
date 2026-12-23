@@ -36,27 +36,6 @@ class EmployeeServiceTest {
     private EmployeeService service;
 
     @Test
-    void shouldReturnEmployeeWhenFound() {
-        Employee employee = new Employee("Jan", "Kowalski");
-        ReflectionTestUtils.setField(employee, "id", 50L);
-        when(repository.findById(50L)).thenReturn(Optional.of(employee));
-
-        EmployeeResponse response = service.getById(50L);
-
-        assertThat(response).isNotNull();
-        assertThat(response.id()).isEqualTo(50L);
-    }
-
-    @Test
-    void shouldThrowWhenEmployeeNotFound() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.getById(99L))
-                .isInstanceOf(EmployeeNotFoundException.class)
-                .hasMessage("Employee not found for id: 99");
-    }
-
-    @Test
     void shouldReturnAllEmployees() {
         when(repository.findAll()).thenReturn(List.of(
                 new Employee("Jan", "Kowalski"),
@@ -77,6 +56,27 @@ class EmployeeServiceTest {
         List<EmployeeResponse> responses = service.getAll();
 
         assertThat(responses).isEmpty();
+    }
+
+    @Test
+    void shouldReturnEmployeeWhenFound() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        ReflectionTestUtils.setField(employee, "id", 50L);
+        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+
+        EmployeeResponse response = service.getById(50L);
+
+        assertThat(response).isNotNull();
+        assertThat(response.id()).isEqualTo(50L);
+    }
+
+    @Test
+    void shouldThrowWhenEmployeeNotFound() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getById(99L))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
     }
 
     @Test
@@ -107,6 +107,47 @@ class EmployeeServiceTest {
     }
 
     @Test
+    void shouldUpdateEmployeeAndSaveItToDb() {
+        Employee employee = new Employee("Jan", "Nowak");
+        ReflectionTestUtils.setField(employee, "id", 1L);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(employee));
+        when(repository.save(employee)).thenReturn(employee);
+
+        EmployeeResponse employeeResponse = service.update(1L, new EmployeeRequest("Maria", "Nowak", "Maria Nowak"));
+
+        assertThat(employeeResponse.firstName()).isEqualTo("Maria");
+        assertThat(employeeResponse.lastName()).isEqualTo("Nowak");
+        assertThat(employeeResponse.displayName()).isEqualTo("Maria Nowak");
+        assertThat(employeeResponse.id()).isEqualTo(1L);
+    }
+
+    @Test
+    void shouldThrowEmployeeNotFoundException() {
+        when(repository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(1L, new EmployeeRequest("Jan", "Nowak", "Jan Nowak")))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessage("Employee not found for id: 1");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowIllegalArgumentExceptionWhenNameIsBlank() {
+        EmployeeRequest employeeToUpdate = new EmployeeRequest(" ", "Nowak", "Jan Nowak");
+
+        Employee employee = new Employee("Jan", "Nowak");
+        ReflectionTestUtils.setField(employee, "id", 1L);
+
+        when(repository.findById(1L)).thenReturn(Optional.of(employee));
+
+        assertThatThrownBy(() -> service.update(1L, employeeToUpdate))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("First name must not be blank");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void shouldDeleteEmployeeWhenFound() {
         when(repository.existsById(50L)).thenReturn(true);
 
@@ -124,46 +165,5 @@ class EmployeeServiceTest {
                 .hasMessage("Employee not found for id: 99");
 
         verify(repository, never()).deleteById(any());
-    }
-
-    @Test
-    void shouldUpdateEmployeeAndSaveItToDb() {
-        Employee employee = new Employee("Jan", "Nowak");
-        ReflectionTestUtils.setField(employee, "id", 1L);
-
-        when(repository.findById(1L)).thenReturn(Optional.of(employee));
-        when(repository.save(employee)).thenReturn(employee);
-
-        EmployeeResponse employeeResponse = service.update(new EmployeeRequest("Maria", "Nowak", "Maria Nowak"), 1L);
-
-        assertThat(employeeResponse.firstName()).isEqualTo("Maria");
-        assertThat(employeeResponse.lastName()).isEqualTo("Nowak");
-        assertThat(employeeResponse.displayName()).isEqualTo("Maria Nowak");
-        assertThat(employeeResponse.id()).isEqualTo(1L);
-    }
-
-    @Test
-    void shouldThrowEmployeeNotFoundException() {
-        when(repository.findById(1L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.update(new EmployeeRequest("Jan", "Nowak", "Jan Nowak"), 1L))
-                .isInstanceOf(EmployeeNotFoundException.class)
-                .hasMessage("Employee not found for id: 1");
-        verify(repository, never()).save(any());
-    }
-
-    @Test
-    void shouldThrowIllegalArgumentExceptionWhenNameIsBlank() {
-        EmployeeRequest employeeToUpdate = new EmployeeRequest(" ", "Nowak", "Jan Nowak");
-
-        Employee employee = new Employee("Jan", "Nowak");
-        ReflectionTestUtils.setField(employee, "id", 1L);
-
-        when(repository.findById(1L)).thenReturn(Optional.of(employee));
-
-        assertThatThrownBy(() -> service.update(employeeToUpdate, 1L))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("First name must not be blank");
-        verify(repository, never()).save(any());
     }
 }
