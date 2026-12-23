@@ -1,0 +1,217 @@
+package com.rafalcaban.simpleshifts.controller;
+
+import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
+import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
+import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
+import com.rafalcaban.simpleshifts.service.EmployeeService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(EmployeeController.class)
+class EmployeeControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private EmployeeService service;
+
+    @Test
+    void shouldReturnAllEmployees() throws Exception {
+        Instant janCreatedAt = Instant.parse("2026-01-15T10:00:00Z");
+        Instant annaCreatedAt = Instant.parse("2026-02-20T12:30:00Z");
+        when(service.getAll()).thenReturn(List.of(
+                new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", janCreatedAt),
+                new EmployeeResponse(2L, "Anna", "Nowak", "Ania", annaCreatedAt)));
+
+        mockMvc.perform(get("/api/v1/employees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].firstName").value("Jan"))
+                .andExpect(jsonPath("$[0].lastName").value("Kowalski"))
+                .andExpect(jsonPath("$[0].displayName").value("Janek"))
+                .andExpect(jsonPath("$[0].createdAt").value("2026-01-15T10:00:00Z"))
+                .andExpect(jsonPath("$[1].id").value(2))
+                .andExpect(jsonPath("$[1].firstName").value("Anna"))
+                .andExpect(jsonPath("$[1].lastName").value("Nowak"))
+                .andExpect(jsonPath("$[1].displayName").value("Ania"))
+                .andExpect(jsonPath("$[1].createdAt").value("2026-02-20T12:30:00Z"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoEmployees() throws Exception {
+        when(service.getAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/employees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldReturnEmployeeWhenFound() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.getById(50L))
+                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", createdAt));
+
+        mockMvc.perform(get("/api/v1/employees/50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(50))
+                .andExpect(jsonPath("$.firstName").value("Jan"))
+                .andExpect(jsonPath("$.lastName").value("Kowalski"))
+                .andExpect(jsonPath("$.displayName").value("Janek"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenEmployeeDoesNotExist() throws Exception {
+        when(service.getById(99L)).thenThrow(new EmployeeNotFoundException(99L));
+
+        mockMvc.perform(get("/api/v1/employees/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+
+    @Test
+    void shouldCreateEmployee() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.create(new EmployeeRequest("Jan", "Kowalski", "Janek")))
+                .thenReturn(new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", createdAt));
+
+        mockMvc.perform(post("/api/v1/employees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Jan",
+                                  "lastName": "Kowalski",
+                                  "displayName": "Janek"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.firstName").value("Jan"))
+                .andExpect(jsonPath("$.lastName").value("Kowalski"))
+                .andExpect(jsonPath("$.displayName").value("Janek"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'', Kowalski, Janek",
+            "'   ', Kowalski, Janek",
+            "Jan, '', Janek",
+            "Jan, '   ', Janek",
+            "Jan, Kowalski, ''",
+            "Jan, Kowalski, '   '"
+    })
+    void shouldReturnBadRequestWhenAnyNameIsBlank(String firstName, String lastName, String displayName)
+            throws Exception {
+        mockMvc.perform(post("/api/v1/employees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "%s",
+                                  "lastName": "%s",
+                                  "displayName": "%s"
+                                }
+                                """.formatted(firstName, lastName, displayName)))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).create(any(EmployeeRequest.class));
+    }
+
+    @Test
+    void shouldUpdateEmployeeWhenFound() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.update(1L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
+                .thenReturn(new EmployeeResponse(1L, "Maria", "Nowak", "Marysia", createdAt));
+
+        mockMvc.perform(put("/api/v1/employees/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Maria",
+                                  "lastName": "Nowak",
+                                  "displayName": "Marysia"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.firstName").value("Maria"))
+                .andExpect(jsonPath("$.lastName").value("Nowak"))
+                .andExpect(jsonPath("$.displayName").value("Marysia"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingEmployeeThatDoesNotExist() throws Exception {
+        when(service.update(99L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
+                .thenThrow(new EmployeeNotFoundException(99L));
+
+        mockMvc.perform(put("/api/v1/employees/99")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Maria",
+                                  "lastName": "Nowak",
+                                  "displayName": "Marysia"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenUpdatingWithBlankName() throws Exception {
+        mockMvc.perform(put("/api/v1/employees/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "",
+                                  "lastName": "Nowak",
+                                  "displayName": "Marysia"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).update(any(), any());
+    }
+
+    @Test
+    void shouldDeleteEmployeeWhenFound() throws Exception {
+        mockMvc.perform(delete("/api/v1/employees/50"))
+                .andExpect(status().isNoContent());
+
+        verify(service).delete(50L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeletingEmployeeThatDoesNotExist() throws Exception {
+        doThrow(new EmployeeNotFoundException(99L)).when(service).delete(99L);
+
+        mockMvc.perform(delete("/api/v1/employees/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+}
