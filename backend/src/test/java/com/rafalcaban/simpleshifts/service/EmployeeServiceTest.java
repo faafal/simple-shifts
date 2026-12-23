@@ -107,4 +107,24 @@ class EmployeeServiceTest {
 
         verify(repository, never()).save(any(Employee.class));
     }
+
+    @Test
+    void shouldDeleteEmployeeWhenFound() {
+        when(repository.existsById(50L)).thenReturn(true);
+
+        service.delete(50L);
+
+        verify(repository).deleteById(50L);
+    }
+
+    @Test
+    void shouldThrowWhenDeletingEmployeeThatDoesNotExist() {
+        when(repository.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.delete(99L))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+
+        verify(repository, never()).deleteById(any());
+    }
 }

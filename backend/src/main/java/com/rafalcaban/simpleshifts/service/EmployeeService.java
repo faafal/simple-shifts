@@ -37,4 +37,11 @@ public class EmployeeService {
 
         return mapper.toResponse(savedEmployee);
     }
+
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new EmployeeNotFoundException(id);
+        }
+        repository.deleteById(id);
+    }
 }
