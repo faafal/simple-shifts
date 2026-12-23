@@ -8,6 +8,8 @@ import com.rafalcaban.simpleshifts.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class EmployeeService {
@@ -20,5 +22,11 @@ public class EmployeeService {
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
 
         return mapper.toResponse(employee);
+    }
+
+    public List<EmployeeResponse> getAll() {
+        return repository.findAll().stream()
+                .map(mapper::toResponse)
+                .toList();
     }
 }

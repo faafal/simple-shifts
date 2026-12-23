@@ -13,6 +13,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,5 +51,28 @@ class EmployeeServiceTest {
         assertThatThrownBy(() -> service.getById(99L))
                 .isInstanceOf(EmployeeNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
+    }
+
+    @Test
+    void shouldReturnAllEmployees() {
+        when(repository.findAll()).thenReturn(List.of(
+                new Employee("Jan", "Kowalski"),
+                new Employee("Anna", "Nowak")));
+
+        List<EmployeeResponse> responses = service.getAll();
+
+        assertThat(responses).hasSize(2);
+        assertThat(responses)
+                .extracting(EmployeeResponse::firstName)
+                .containsExactly("Jan", "Anna");
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoEmployees() {
+        when(repository.findAll()).thenReturn(List.of());
+
+        List<EmployeeResponse> responses = service.getAll();
+
+        assertThat(responses).isEmpty();
     }
 }

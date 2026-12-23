@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -47,5 +48,37 @@ class EmployeeControllerTest {
         mockMvc.perform(get("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+
+    @Test
+    void shouldReturnAllEmployees() throws Exception {
+        Instant janCreatedAt = Instant.parse("2026-01-15T10:00:00Z");
+        Instant annaCreatedAt = Instant.parse("2026-02-20T12:30:00Z");
+        when(service.getAll()).thenReturn(List.of(
+                new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", janCreatedAt),
+                new EmployeeResponse(2L, "Anna", "Nowak", "Ania", annaCreatedAt)));
+
+        mockMvc.perform(get("/api/v1/employees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].firstName").value("Jan"))
+                .andExpect(jsonPath("$[0].lastName").value("Kowalski"))
+                .andExpect(jsonPath("$[0].displayName").value("Janek"))
+                .andExpect(jsonPath("$[0].createdAt").value("2026-01-15T10:00:00Z"))
+                .andExpect(jsonPath("$[1].id").value(2))
+                .andExpect(jsonPath("$[1].firstName").value("Anna"))
+                .andExpect(jsonPath("$[1].lastName").value("Nowak"))
+                .andExpect(jsonPath("$[1].displayName").value("Ania"))
+                .andExpect(jsonPath("$[1].createdAt").value("2026-02-20T12:30:00Z"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoEmployees() throws Exception {
+        when(service.getAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/employees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 }

@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/employees")
 @RequiredArgsConstructor
@@ -27,5 +29,10 @@ public class EmployeeController {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
             return ResponseEntity.of(problem).build();
         }
+    }
+
+    @GetMapping
+    public ResponseEntity<List<EmployeeResponse>> getAll() {
+        return ResponseEntity.ok(service.getAll());
     }
 }
