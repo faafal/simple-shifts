@@ -1,5 +1,6 @@
 package com.rafalcaban.simpleshifts.entity;
 
+import com.rafalcaban.simpleshifts.validation.ValidationMessages;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -39,14 +40,14 @@ public class Employee {
     }
 
     public Employee(String firstName, String lastName, String displayName) {
-        this.firstName = requireNotBlank(firstName, "First name");
-        this.lastName = requireNotBlank(lastName, "Last name");
-        this.displayName = requireNotBlank(displayName, "Display name");
+        this.firstName = requireNotBlank(firstName, ValidationMessages.FIRST_NAME_BLANK);
+        this.lastName = requireNotBlank(lastName, ValidationMessages.LAST_NAME_BLANK);
+        this.displayName = requireNotBlank(displayName, ValidationMessages.DISPLAY_NAME_BLANK);
     }
 
-    private static String requireNotBlank(String value, String fieldName) {
+    private static String requireNotBlank(String value, String message) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " must not be blank");
+            throw new IllegalArgumentException(message);
         }
         return value.trim();
     }

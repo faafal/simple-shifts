@@ -1,5 +1,6 @@
 package com.rafalcaban.simpleshifts.service;
 
+import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
@@ -13,11 +14,15 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,5 +79,32 @@ class EmployeeServiceTest {
         List<EmployeeResponse> responses = service.getAll();
 
         assertThat(responses).isEmpty();
+    }
+
+    @Test
+    void shouldCreateEmployee() {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        Employee savedEmployee = new Employee("Jan", "Kowalski");
+        ReflectionTestUtils.setField(savedEmployee, "id", 1L);
+        ReflectionTestUtils.setField(savedEmployee, "createdAt", createdAt);
+        when(repository.save(any(Employee.class))).thenReturn(savedEmployee);
+
+        EmployeeResponse response = service.create(new EmployeeRequest("Jan", "Kowalski", null));
+
+        assertThat(response.id()).isEqualTo(1L);
+        assertThat(response.firstName()).isEqualTo("Jan");
+        assertThat(response.lastName()).isEqualTo("Kowalski");
+        assertThat(response.createdAt()).isEqualTo(createdAt);
+    }
+
+    @Test
+    void shouldNotSaveEmployeeWhenFirstNameIsBlank() {
+        EmployeeRequest request = new EmployeeRequest("", "Kowalski", null);
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("First name must not be blank");
+
+        verify(repository, never()).save(any(Employee.class));
     }
 }

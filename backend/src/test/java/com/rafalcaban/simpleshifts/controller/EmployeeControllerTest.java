@@ -1,19 +1,27 @@
 package com.rafalcaban.simpleshifts.controller;
 
+import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
 import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
 import com.rafalcaban.simpleshifts.service.EmployeeService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -80,5 +88,53 @@ class EmployeeControllerTest {
         mockMvc.perform(get("/api/v1/employees"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldCreateEmployee() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.create(new EmployeeRequest("Jan", "Kowalski", "Janek")))
+                .thenReturn(new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", createdAt));
+
+        mockMvc.perform(post("/api/v1/employees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "Jan",
+                                  "lastName": "Kowalski",
+                                  "displayName": "Janek"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.firstName").value("Jan"))
+                .andExpect(jsonPath("$.lastName").value("Kowalski"))
+                .andExpect(jsonPath("$.displayName").value("Janek"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'', Kowalski, Janek",
+            "'   ', Kowalski, Janek",
+            "Jan, '', Janek",
+            "Jan, '   ', Janek",
+            "Jan, Kowalski, ''",
+            "Jan, Kowalski, '   '"
+    })
+    void shouldReturnBadRequestWhenAnyNameIsBlank(String firstName, String lastName, String displayName)
+            throws Exception {
+        mockMvc.perform(post("/api/v1/employees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "%s",
+                                  "lastName": "%s",
+                                  "displayName": "%s"
+                                }
+                                """.formatted(firstName, lastName, displayName)))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).create(any(EmployeeRequest.class));
     }
 }

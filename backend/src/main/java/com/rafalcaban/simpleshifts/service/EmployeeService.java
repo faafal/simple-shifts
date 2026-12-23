@@ -1,5 +1,6 @@
 package com.rafalcaban.simpleshifts.service;
 
+import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
@@ -28,5 +29,12 @@ public class EmployeeService {
         return repository.findAll().stream()
                 .map(mapper::toResponse)
                 .toList();
+    }
+
+    public EmployeeResponse create(EmployeeRequest request) {
+        Employee employee = mapper.toEntity(request);
+        Employee savedEmployee = repository.save(employee);
+
+        return mapper.toResponse(savedEmployee);
     }
 }
