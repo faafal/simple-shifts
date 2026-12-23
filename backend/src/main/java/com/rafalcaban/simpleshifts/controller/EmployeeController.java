@@ -2,7 +2,7 @@ package com.rafalcaban.simpleshifts.controller;
 
 import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
-import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -39,7 +39,7 @@ public class EmployeeController {
     public ResponseEntity<EmployeeResponse> getById(@PathVariable Long id) {
         try {
             return ResponseEntity.ok(service.getById(id));
-        } catch (EmployeeNotFoundException e) {
+        } catch (ResourceNotFoundException e) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
             return ResponseEntity.of(problem).build();
         }
@@ -61,7 +61,7 @@ public class EmployeeController {
     public ResponseEntity<EmployeeResponse> update(@PathVariable Long id, @Valid @RequestBody EmployeeRequest employeeRequest) {
         try {
             return ResponseEntity.status(HttpStatus.OK).body(service.update(id, employeeRequest));
-        } catch (EmployeeNotFoundException e) {
+        } catch (ResourceNotFoundException e) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
             return ResponseEntity.of(problem).build();
         }
@@ -75,7 +75,7 @@ public class EmployeeController {
         try {
             service.delete(id);
             return ResponseEntity.noContent().build();
-        } catch (EmployeeNotFoundException e) {
+        } catch (ResourceNotFoundException e) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
             return ResponseEntity.of(problem).build();
         }

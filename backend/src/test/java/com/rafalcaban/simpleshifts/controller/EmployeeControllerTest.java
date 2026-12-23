@@ -2,7 +2,7 @@ package com.rafalcaban.simpleshifts.controller;
 
 import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
-import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.service.EmployeeService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -86,7 +86,7 @@ class EmployeeControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenEmployeeDoesNotExist() throws Exception {
-        when(service.getById(99L)).thenThrow(new EmployeeNotFoundException(99L));
+        when(service.getById(99L)).thenThrow(new ResourceNotFoundException("Employee", 99L));
 
         mockMvc.perform(get("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())
@@ -167,7 +167,7 @@ class EmployeeControllerTest {
     @Test
     void shouldReturnNotFoundWhenUpdatingEmployeeThatDoesNotExist() throws Exception {
         when(service.update(99L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
-                .thenThrow(new EmployeeNotFoundException(99L));
+                .thenThrow(new ResourceNotFoundException("Employee", 99L));
 
         mockMvc.perform(put("/api/v1/employees/99")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -208,7 +208,7 @@ class EmployeeControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenDeletingEmployeeThatDoesNotExist() throws Exception {
-        doThrow(new EmployeeNotFoundException(99L)).when(service).delete(99L);
+        doThrow(new ResourceNotFoundException("Employee", 99L)).when(service).delete(99L);
 
         mockMvc.perform(delete("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())
