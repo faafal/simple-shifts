@@ -3,7 +3,8 @@ package com.rafalcaban.simpleshifts.service;
 import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
-import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceType;
 import com.rafalcaban.simpleshifts.mapper.EmployeeMapper;
 import com.rafalcaban.simpleshifts.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,11 +35,11 @@ public class EmployeeService {
      *
      * @param id id of the employee
      * @return the found employee
-     * @throws EmployeeNotFoundException if no employee with the given id exists
+     * @throws ResourceNotFoundException if no employee with the given id exists
      */
     public EmployeeResponse getById(Long id) {
         Employee employee = repository.findById(id)
-                .orElseThrow(() -> new EmployeeNotFoundException(id));
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
 
         return mapper.toResponse(employee);
     }
@@ -66,11 +67,11 @@ public class EmployeeService {
      * @param id              id of the employee to update
      * @param employeeRequest new data of the employee
      * @return the updated employee
-     * @throws EmployeeNotFoundException if no employee with the given id exists
+     * @throws ResourceNotFoundException if no employee with the given id exists
      * @throws IllegalArgumentException  if any of the provided names is blank
      */
     public EmployeeResponse update(Long id, EmployeeRequest employeeRequest) {
-        Employee employee = repository.findById(id).orElseThrow(() -> new EmployeeNotFoundException(id));
+        Employee employee = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
         employee.update(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
         return mapper.toResponse(repository.save(employee));
     }
@@ -79,11 +80,11 @@ public class EmployeeService {
      * Deletes the employee with the given id.
      *
      * @param id id of the employee to delete
-     * @throws EmployeeNotFoundException if no employee with the given id exists
+     * @throws ResourceNotFoundException if no employee with the given id exists
      */
     public void delete(Long id) {
         if (!repository.existsById(id)) {
-            throw new EmployeeNotFoundException(id);
+            throw new ResourceNotFoundException(ResourceType.EMPLOYEE, id);
         }
         repository.deleteById(id);
     }

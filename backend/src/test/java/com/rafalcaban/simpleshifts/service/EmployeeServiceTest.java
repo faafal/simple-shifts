@@ -3,7 +3,7 @@ package com.rafalcaban.simpleshifts.service;
 import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
-import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.mapper.EmployeeMapper;
 import com.rafalcaban.simpleshifts.repository.EmployeeRepository;
 import org.junit.jupiter.api.Test;
@@ -75,7 +75,7 @@ class EmployeeServiceTest {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getById(99L))
-                .isInstanceOf(EmployeeNotFoundException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
     }
 
@@ -123,11 +123,11 @@ class EmployeeServiceTest {
     }
 
     @Test
-    void shouldThrowEmployeeNotFoundException() {
+    void shouldThrowWhenUpdatingEmployeeThatDoesNotExist() {
         when(repository.findById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.update(1L, new EmployeeRequest("Jan", "Nowak", "Jan Nowak")))
-                .isInstanceOf(EmployeeNotFoundException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 1");
         verify(repository, never()).save(any());
     }
@@ -161,7 +161,7 @@ class EmployeeServiceTest {
         when(repository.existsById(99L)).thenReturn(false);
 
         assertThatThrownBy(() -> service.delete(99L))
-                .isInstanceOf(EmployeeNotFoundException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
 
         verify(repository, never()).deleteById(any());

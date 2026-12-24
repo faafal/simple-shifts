@@ -2,7 +2,8 @@ package com.rafalcaban.simpleshifts.controller;
 
 import com.rafalcaban.simpleshifts.dto.EmployeeRequest;
 import com.rafalcaban.simpleshifts.dto.EmployeeResponse;
-import com.rafalcaban.simpleshifts.exception.EmployeeNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceType;
 import com.rafalcaban.simpleshifts.service.EmployeeService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -86,11 +87,12 @@ class EmployeeControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenEmployeeDoesNotExist() throws Exception {
-        when(service.getById(99L)).thenThrow(new EmployeeNotFoundException(99L));
+        when(service.getById(99L)).thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
 
         mockMvc.perform(get("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"))
+                .andExpect(jsonPath("$.timestamp").exists());
     }
 
     @Test
@@ -142,6 +144,24 @@ class EmployeeControllerTest {
     }
 
     @Test
+    void shouldReportAllInvalidFieldsAtOnce() throws Exception {
+        mockMvc.perform(post("/api/v1/employees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "",
+                                  "lastName": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Validation failed"))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.errors.firstName").value("First name must not be blank"))
+                .andExpect(jsonPath("$.errors.lastName").value("Last name must not be blank"));
+    }
+
+    @Test
     void shouldUpdateEmployeeWhenFound() throws Exception {
         Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
         when(service.update(1L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
@@ -167,7 +187,7 @@ class EmployeeControllerTest {
     @Test
     void shouldReturnNotFoundWhenUpdatingEmployeeThatDoesNotExist() throws Exception {
         when(service.update(99L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
-                .thenThrow(new EmployeeNotFoundException(99L));
+                .thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
 
         mockMvc.perform(put("/api/v1/employees/99")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -208,7 +228,7 @@ class EmployeeControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenDeletingEmployeeThatDoesNotExist() throws Exception {
-        doThrow(new EmployeeNotFoundException(99L)).when(service).delete(99L);
+        doThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L)).when(service).delete(99L);
 
         mockMvc.perform(delete("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())
