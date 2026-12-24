@@ -91,7 +91,8 @@ class EmployeeControllerTest {
 
         mockMvc.perform(get("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"))
+                .andExpect(jsonPath("$.timestamp").exists());
     }
 
     @Test
@@ -140,6 +141,24 @@ class EmployeeControllerTest {
                 .andExpect(status().isBadRequest());
 
         verify(service, never()).create(any(EmployeeRequest.class));
+    }
+
+    @Test
+    void shouldReportAllInvalidFieldsAtOnce() throws Exception {
+        mockMvc.perform(post("/api/v1/employees")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "firstName": "",
+                                  "lastName": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Validation failed"))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.errors.firstName").value("First name must not be blank"))
+                .andExpect(jsonPath("$.errors.lastName").value("Last name must not be blank"));
     }
 
     @Test
