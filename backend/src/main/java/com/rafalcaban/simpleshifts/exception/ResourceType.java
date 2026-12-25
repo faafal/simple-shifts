@@ -7,7 +7,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ResourceType {
 
-    EMPLOYEE("Employee");
+    EMPLOYEE("Employee"),
+    SHIFT("Shift");
 
     private final String displayName;
 }
