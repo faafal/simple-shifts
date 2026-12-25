@@ -88,4 +88,8 @@ public class EmployeeService {
         }
         repository.deleteById(id);
     }
+
+    Employee getEntityById(Long id) {
+        return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
+    }
 }

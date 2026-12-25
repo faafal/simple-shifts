@@ -166,4 +166,23 @@ class EmployeeServiceTest {
 
         verify(repository, never()).deleteById(any());
     }
+
+    @Test
+    void shouldReturnEntityWhenFound() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+
+        Employee found = service.getEntityById(50L);
+
+        assertThat(found).isSameAs(employee);
+    }
+
+    @Test
+    void shouldThrowWhenEntityNotFound() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getEntityById(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+    }
 }
