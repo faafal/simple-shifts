@@ -102,4 +102,27 @@ class ShiftControllerTest {
                 .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
+
+    @Test
+    void shouldReturnShiftWhenFound() throws Exception {
+        when(service.getById(10L)).thenReturn(new ShiftResponse(10L, 1L, STARTS_AT, ENDS_AT, CREATED_AT));
+
+        mockMvc.perform(get("/api/v1/shifts/10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.employeeId").value(1))
+                .andExpect(jsonPath("$.startsAt").value("2026-01-15T08:00:00"))
+                .andExpect(jsonPath("$.endsAt").value("2026-01-15T16:00:00"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-10T10:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenShiftDoesNotExist() throws Exception {
+        when(service.getById(99L)).thenThrow(new ResourceNotFoundException(ResourceType.SHIFT, 99L));
+
+        mockMvc.perform(get("/api/v1/shifts/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Shift not found for id: 99"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
 }
