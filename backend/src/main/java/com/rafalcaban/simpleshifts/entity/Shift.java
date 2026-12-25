@@ -47,13 +47,24 @@ public class Shift {
     }
 
     public Shift(Employee employee, LocalDateTime startsAt, LocalDateTime endsAt) {
-        this.employee = Objects.requireNonNull(employee, ValidationMessages.EMPLOYEE_NULL);
-        this.startsAt = Objects.requireNonNull(startsAt, ValidationMessages.STARTS_AT_NULL);
-        this.endsAt = Objects.requireNonNull(endsAt, ValidationMessages.ENDS_AT_NULL);
-        requireValidTimeRange(startsAt, endsAt);
+        requireValid(employee, startsAt, endsAt);
+        this.employee = employee;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
     }
 
-    private static void requireValidTimeRange(LocalDateTime startsAt, LocalDateTime endsAt) {
+    public void update(Employee employee, LocalDateTime startsAt, LocalDateTime endsAt) {
+        requireValid(employee, startsAt, endsAt);
+        this.employee = employee;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+    }
+
+    private static void requireValid(Employee employee, LocalDateTime startsAt, LocalDateTime endsAt) {
+        Objects.requireNonNull(employee, ValidationMessages.EMPLOYEE_NULL);
+        Objects.requireNonNull(startsAt, ValidationMessages.STARTS_AT_NULL);
+        Objects.requireNonNull(endsAt, ValidationMessages.ENDS_AT_NULL);
+
         if (!startsAt.isBefore(endsAt)) {
             throw new IllegalArgumentException(ValidationMessages.INVALID_TIME_RANGE);
         }

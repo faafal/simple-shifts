@@ -62,4 +62,30 @@ class ShiftTest {
         assertThat(shift.getStartsAt()).isEqualTo(STARTS_AT);
         assertThat(shift.getEndsAt()).isEqualTo(ENDS_AT);
     }
+
+    @Test
+    void shouldUpdateShift() {
+        Shift shift = new Shift(employee, STARTS_AT, ENDS_AT);
+        Employee newEmployee = new Employee("Anna", "Nowak");
+
+        shift.update(newEmployee, STARTS_AT.plusDays(1), ENDS_AT.plusDays(1));
+
+        assertThat(shift.getEmployee()).isEqualTo(newEmployee);
+        assertThat(shift.getStartsAt()).isEqualTo(STARTS_AT.plusDays(1));
+        assertThat(shift.getEndsAt()).isEqualTo(ENDS_AT.plusDays(1));
+    }
+
+    @Test
+    void shouldNotChangeShiftWhenUpdateIsInvalid() {
+        Shift shift = new Shift(employee, STARTS_AT, ENDS_AT);
+        Employee newEmployee = new Employee("Anna", "Nowak");
+
+        assertThatThrownBy(() -> shift.update(newEmployee, ENDS_AT, STARTS_AT))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("End time must be after start time");
+
+        assertThat(shift.getEmployee()).isEqualTo(employee);
+        assertThat(shift.getStartsAt()).isEqualTo(STARTS_AT);
+        assertThat(shift.getEndsAt()).isEqualTo(ENDS_AT);
+    }
 }
