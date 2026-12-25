@@ -1,0 +1,121 @@
+package com.rafalcaban.simpleshifts.service;
+
+import com.rafalcaban.simpleshifts.dto.ShiftResponse;
+import com.rafalcaban.simpleshifts.entity.Employee;
+import com.rafalcaban.simpleshifts.entity.Shift;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceType;
+import com.rafalcaban.simpleshifts.mapper.ShiftMapper;
+import com.rafalcaban.simpleshifts.repository.ShiftRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ShiftServiceTest {
+
+    @Mock
+    private ShiftRepository repository;
+
+    @Mock
+    private EmployeeService employeeService;
+
+    @Spy
+    private ShiftMapper mapper;
+
+    @InjectMocks
+    private ShiftService service;
+
+    private static final LocalDateTime STARTS_AT = LocalDateTime.of(2026, 1, 15, 8, 0);
+    private static final LocalDateTime ENDS_AT = LocalDateTime.of(2026, 1, 15, 16, 0);
+
+    @Test
+    void shouldReturnShift() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        ReflectionTestUtils.setField(employee, "id", 1L);
+
+        Shift shift = new Shift(employee, STARTS_AT, ENDS_AT);
+        ReflectionTestUtils.setField(shift, "id", 2L);
+        Instant instant = Instant.now();
+        ReflectionTestUtils.setField(shift, "createdAt", instant);
+
+        when(repository.findById(2L)).thenReturn(Optional.of(shift));
+
+        ShiftResponse response = service.getById(2L);
+
+        assertThat(response.id()).isEqualTo(shift.getId());
+        assertThat(response.employeeId()).isEqualTo(shift.getEmployee().getId());
+        assertThat(response.startsAt()).isEqualTo(shift.getStartsAt());
+        assertThat(response.endsAt()).isEqualTo(shift.getEndsAt());
+        assertThat(response.createdAt()).isEqualTo(shift.getCreatedAt());
+    }
+
+    @Test
+    void shouldThrowWhenShiftNotFound() {
+        when(repository.findById(2L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getById(2L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Shift not found for id: 2");
+    }
+
+    @Test
+    void shouldReturnAllShifts() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        Employee anna = createEmployee(2L, "Anna", "Nowak");
+        when(repository.findAll()).thenReturn(List.of(createShift(10L, jan), createShift(11L, anna)));
+
+        List<ShiftResponse> responses = service.getAll();
+
+        assertThat(responses)
+                .extracting(ShiftResponse::id)
+                .containsExactly(10L, 11L);
+    }
+
+    @Test
+    void shouldReturnShiftsOfGivenEmployee() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        when(repository.findByEmployeeId(1L)).thenReturn(List.of(createShift(10L, jan), createShift(11L, jan)));
+
+        List<ShiftResponse> responses = service.getAllByEmployeeId(1L);
+
+        assertThat(responses)
+                .extracting(ShiftResponse::id)
+                .containsExactly(10L, 11L);
+    }
+
+    @Test
+    void shouldThrowWhenGettingShiftsOfMissingEmployee() {
+        when(employeeService.getEntityById(99L))
+                .thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        assertThatThrownBy(() -> service.getAllByEmployeeId(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+    }
+
+    private Employee createEmployee(Long id, String firstName, String lastName) {
+        Employee employee = new Employee(firstName, lastName);
+        ReflectionTestUtils.setField(employee, "id", id);
+        return employee;
+    }
+
+    private Shift createShift(Long id, Employee employee) {
+        Shift shift = new Shift(employee, STARTS_AT, ENDS_AT);
+        ReflectionTestUtils.setField(shift, "id", id);
+        return shift;
+    }
+}
