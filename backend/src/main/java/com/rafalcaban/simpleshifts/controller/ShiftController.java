@@ -1,0 +1,28 @@
+package com.rafalcaban.simpleshifts.controller;
+
+import com.rafalcaban.simpleshifts.dto.ShiftResponse;
+import com.rafalcaban.simpleshifts.service.ShiftService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/shifts")
+@RequiredArgsConstructor
+public class ShiftController {
+
+    private final ShiftService service;
+
+    @GetMapping
+    public ResponseEntity<List<ShiftResponse>> getAll(@RequestParam(required = false) Long employeeId) {
+        if (employeeId == null) {
+            return ResponseEntity.ok(service.getAll());
+        }
+        return ResponseEntity.ok(service.getAllByEmployeeId(employeeId));
+    }
+}

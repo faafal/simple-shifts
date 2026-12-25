@@ -1,0 +1,105 @@
+package com.rafalcaban.simpleshifts.controller;
+
+import com.rafalcaban.simpleshifts.dto.ShiftResponse;
+import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ResourceType;
+import com.rafalcaban.simpleshifts.service.ShiftService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(ShiftController.class)
+class ShiftControllerTest {
+
+    private static final LocalDateTime STARTS_AT = LocalDateTime.of(2026, 1, 15, 8, 0);
+    private static final LocalDateTime ENDS_AT = LocalDateTime.of(2026, 1, 15, 16, 0);
+    private static final Instant CREATED_AT = Instant.parse("2026-01-10T10:00:00Z");
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private ShiftService service;
+
+    @Test
+    void shouldReturnAllShifts() throws Exception {
+        when(service.getAll()).thenReturn(List.of(
+                new ShiftResponse(10L, 1L, STARTS_AT, ENDS_AT, CREATED_AT),
+                new ShiftResponse(11L, 2L, STARTS_AT.plusDays(1), ENDS_AT.plusDays(1), CREATED_AT)));
+
+        mockMvc.perform(get("/api/v1/shifts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].employeeId").value(1))
+                .andExpect(jsonPath("$[0].startsAt").value("2026-01-15T08:00:00"))
+                .andExpect(jsonPath("$[0].endsAt").value("2026-01-15T16:00:00"))
+                .andExpect(jsonPath("$[0].createdAt").value("2026-01-10T10:00:00Z"))
+                .andExpect(jsonPath("$[1].id").value(11))
+                .andExpect(jsonPath("$[1].employeeId").value(2))
+                .andExpect(jsonPath("$[1].startsAt").value("2026-01-16T08:00:00"))
+                .andExpect(jsonPath("$[1].endsAt").value("2026-01-16T16:00:00"))
+                .andExpect(jsonPath("$[1].createdAt").value("2026-01-10T10:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoShifts() throws Exception {
+        when(service.getAll()).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/shifts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldReturnShiftsOfGivenEmployee() throws Exception {
+        when(service.getAllByEmployeeId(1L)).thenReturn(List.of(
+                new ShiftResponse(10L, 1L, STARTS_AT, ENDS_AT, CREATED_AT),
+                new ShiftResponse(11L, 1L, STARTS_AT.plusDays(1), ENDS_AT.plusDays(1), CREATED_AT)));
+
+        mockMvc.perform(get("/api/v1/shifts").param("employeeId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].employeeId").value(1))
+                .andExpect(jsonPath("$[1].id").value(11))
+                .andExpect(jsonPath("$[1].employeeId").value(1));
+
+        verify(service, never()).getAll();
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenEmployeeHasNoShifts() throws Exception {
+        when(service.getAllByEmployeeId(1L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/shifts").param("employeeId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        verify(service).getAllByEmployeeId(1L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenGettingShiftsOfMissingEmployee() throws Exception {
+        when(service.getAllByEmployeeId(99L))
+                .thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        mockMvc.perform(get("/api/v1/shifts").param("employeeId", "99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+}
