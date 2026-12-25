@@ -1,5 +1,6 @@
 package com.rafalcaban.simpleshifts.service;
 
+import com.rafalcaban.simpleshifts.dto.ShiftRequest;
 import com.rafalcaban.simpleshifts.dto.ShiftResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.entity.Shift;
@@ -22,6 +23,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -105,6 +109,36 @@ class ShiftServiceTest {
         assertThatThrownBy(() -> service.getAllByEmployeeId(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
+    }
+
+    @Test
+    void shouldCreateShift() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        when(employeeService.getEntityById(1L)).thenReturn(jan);
+        when(repository.save(any(Shift.class))).thenAnswer(invocation -> {
+            Shift shift = invocation.getArgument(0);
+            ReflectionTestUtils.setField(shift, "id", 10L);
+            return shift;
+        });
+
+        ShiftResponse response = service.create(new ShiftRequest(1L, STARTS_AT, ENDS_AT));
+
+        assertThat(response.id()).isEqualTo(10L);
+        assertThat(response.employeeId()).isEqualTo(1L);
+        assertThat(response.startsAt()).isEqualTo(STARTS_AT);
+        assertThat(response.endsAt()).isEqualTo(ENDS_AT);
+    }
+
+    @Test
+    void shouldThrowWhenCreatingShiftForMissingEmployee() {
+        when(employeeService.getEntityById(99L))
+                .thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        assertThatThrownBy(() -> service.create(new ShiftRequest(99L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+
+        verify(repository, never()).save(any());
     }
 
     private Employee createEmployee(Long id, String firstName, String lastName) {
