@@ -17,9 +17,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -267,5 +269,22 @@ class ShiftControllerTest {
                                 """))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+
+    @Test
+    void shouldDeleteShift() throws Exception {
+        mockMvc.perform(delete("/api/v1/shifts/10"))
+                .andExpect(status().isNoContent());
+
+        verify(service).delete(10L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeletingMissingShift() throws Exception {
+        doThrow(new ResourceNotFoundException(ResourceType.SHIFT, 99L)).when(service).delete(99L);
+
+        mockMvc.perform(delete("/api/v1/shifts/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Shift not found for id: 99"));
     }
 }
