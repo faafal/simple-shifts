@@ -89,6 +89,13 @@ public class EmployeeService {
         repository.deleteById(id);
     }
 
+    /**
+     * Returns the employee entity with the given id, for use by other services.
+     *
+     * @param id id of the employee
+     * @return the found employee entity
+     * @throws ResourceNotFoundException if no employee with the given id exists
+     */
     Employee getEntityById(Long id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
     }
