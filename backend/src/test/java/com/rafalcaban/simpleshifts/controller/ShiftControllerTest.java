@@ -1,5 +1,6 @@
 package com.rafalcaban.simpleshifts.controller;
 
+import com.rafalcaban.simpleshifts.dto.ShiftRequest;
 import com.rafalcaban.simpleshifts.dto.ShiftResponse;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
@@ -7,6 +8,7 @@ import com.rafalcaban.simpleshifts.service.ShiftService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -14,10 +16,12 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -124,5 +128,64 @@ class ShiftControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Shift not found for id: 99"))
                 .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    void shouldCreateShift() throws Exception {
+        when(service.create(new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .thenReturn(new ShiftResponse(10L, 1L, STARTS_AT, ENDS_AT, CREATED_AT));
+
+        mockMvc.perform(post("/api/v1/shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "employeeId": 1,
+                                  "startsAt": "2026-01-15T08:00:00",
+                                  "endsAt": "2026-01-15T16:00:00"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.employeeId").value(1))
+                .andExpect(jsonPath("$.startsAt").value("2026-01-15T08:00:00"))
+                .andExpect(jsonPath("$.endsAt").value("2026-01-15T16:00:00"))
+                .andExpect(jsonPath("$.createdAt").value("2026-01-10T10:00:00Z"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenShiftEndsBeforeItStarts() throws Exception {
+        mockMvc.perform(post("/api/v1/shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "employeeId": 1,
+                                  "startsAt": "2026-01-15T16:00:00",
+                                  "endsAt": "2026-01-15T08:00:00"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.length()").value(1))
+                .andExpect(jsonPath("$.errors.endsAt").value("End time must be after start time"));
+
+        verify(service, never()).create(any(ShiftRequest.class));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenCreatingShiftForMissingEmployee() throws Exception {
+        when(service.create(new ShiftRequest(99L, STARTS_AT, ENDS_AT)))
+                .thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        mockMvc.perform(post("/api/v1/shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "employeeId": 99,
+                                  "startsAt": "2026-01-15T08:00:00",
+                                  "endsAt": "2026-01-15T16:00:00"
+                                }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
     }
 }
