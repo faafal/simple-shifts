@@ -22,7 +22,7 @@ class EmployeeJpaTest {
         Employee employee = new Employee("Jan", "Kowalski");
         assertThat(employee.getCreatedAt()).isNull();
 
-        Instant before = Instant.now();
+        Instant before = Instant.now().truncatedTo(ChronoUnit.MICROS);
         entityManager.persistAndFlush(employee);
         Instant after = Instant.now();
 
