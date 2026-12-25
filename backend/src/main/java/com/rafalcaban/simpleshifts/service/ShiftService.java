@@ -48,4 +48,13 @@ public class ShiftService {
 
         return mapper.toResponse(savedShift);
     }
+
+    public ShiftResponse update(Long id, ShiftRequest shiftRequest) {
+        Shift shift = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.SHIFT, id));
+        Employee employee = employeeService.getEntityById(shiftRequest.employeeId());
+        shift.update(employee, shiftRequest.startsAt(), shiftRequest.endsAt());
+
+        return mapper.toResponse(repository.save(shift));
+    }
 }

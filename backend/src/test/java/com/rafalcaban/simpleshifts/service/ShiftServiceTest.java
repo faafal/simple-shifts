@@ -141,6 +141,50 @@ class ShiftServiceTest {
         verify(repository, never()).save(any());
     }
 
+    @Test
+    void shouldUpdateShift() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        Employee anna = createEmployee(2L, "Anna", "Nowak");
+        Shift shift = createShift(10L, jan);
+        ShiftRequest request = new ShiftRequest(2L, STARTS_AT.plusDays(1), ENDS_AT.plusDays(1));
+
+        when(repository.findById(10L)).thenReturn(Optional.of(shift));
+        when(employeeService.getEntityById(2L)).thenReturn(anna);
+        when(repository.save(shift)).thenReturn(shift);
+
+        ShiftResponse response = service.update(10L, request);
+
+        assertThat(response.id()).isEqualTo(10L);
+        assertThat(response.employeeId()).isEqualTo(request.employeeId());
+        assertThat(response.startsAt()).isEqualTo(request.startsAt());
+        assertThat(response.endsAt()).isEqualTo(request.endsAt());
+    }
+
+    @Test
+    void shouldThrowWhenUpdatingMissingShift() {
+        when(repository.findById(10L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(10L, new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Shift not found for id: 10");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowWhenUpdatingShiftWithMissingEmployee() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        when(repository.findById(10L)).thenReturn(Optional.of(createShift(10L, jan)));
+        when(employeeService.getEntityById(99L))
+                .thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        assertThatThrownBy(() -> service.update(10L, new ShiftRequest(99L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+
+        verify(repository, never()).save(any());
+    }
+
     private Employee createEmployee(Long id, String firstName, String lastName) {
         Employee employee = new Employee(firstName, lastName);
         ReflectionTestUtils.setField(employee, "id", id);
