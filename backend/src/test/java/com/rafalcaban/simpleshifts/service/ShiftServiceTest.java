@@ -185,6 +185,26 @@ class ShiftServiceTest {
         verify(repository, never()).save(any());
     }
 
+    @Test
+    void shouldDeleteShift() {
+        when(repository.existsById(10L)).thenReturn(true);
+
+        service.delete(10L);
+
+        verify(repository).deleteById(10L);
+    }
+
+    @Test
+    void shouldThrowWhenDeletingMissingShift() {
+        when(repository.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.delete(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Shift not found for id: 99");
+
+        verify(repository, never()).deleteById(any());
+    }
+
     private Employee createEmployee(Long id, String firstName, String lastName) {
         Employee employee = new Employee(firstName, lastName);
         ReflectionTestUtils.setField(employee, "id", id);

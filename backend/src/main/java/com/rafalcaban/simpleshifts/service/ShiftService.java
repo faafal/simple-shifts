@@ -57,4 +57,11 @@ public class ShiftService {
 
         return mapper.toResponse(repository.save(shift));
     }
+
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException(ResourceType.SHIFT, id);
+        }
+        repository.deleteById(id);
+    }
 }
