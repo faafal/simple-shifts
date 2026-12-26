@@ -4,6 +4,7 @@ import com.rafalcaban.simpleshifts.dto.ShiftRequest;
 import com.rafalcaban.simpleshifts.dto.ShiftResponse;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
+import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
 import com.rafalcaban.simpleshifts.service.ShiftService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -286,5 +287,43 @@ class ShiftControllerTest {
         mockMvc.perform(delete("/api/v1/shifts/99"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Shift not found for id: 99"));
+    }
+
+    @Test
+    void shouldReturnConflictWhenCreatedShiftOverlapsAnotherOne() throws Exception {
+        when(service.create(new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .thenThrow(new ShiftOverlapException());
+
+        mockMvc.perform(post("/api/v1/shifts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "employeeId": 1,
+                                  "startsAt": "2026-01-15T08:00:00",
+                                  "endsAt": "2026-01-15T16:00:00"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Employee already has a shift in this time range"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    void shouldReturnConflictWhenUpdatedShiftOverlapsAnotherOne() throws Exception {
+        when(service.update(10L, new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .thenThrow(new ShiftOverlapException());
+
+        mockMvc.perform(put("/api/v1/shifts/10")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "employeeId": 1,
+                                  "startsAt": "2026-01-15T08:00:00",
+                                  "endsAt": "2026-01-15T16:00:00"
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Employee already has a shift in this time range"))
+                .andExpect(jsonPath("$.timestamp").exists());
     }
 }
