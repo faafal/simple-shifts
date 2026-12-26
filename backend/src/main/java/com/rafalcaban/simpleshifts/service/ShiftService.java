@@ -6,6 +6,7 @@ import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.entity.Shift;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
+import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
 import com.rafalcaban.simpleshifts.mapper.ShiftMapper;
 import com.rafalcaban.simpleshifts.repository.ShiftRepository;
 import lombok.RequiredArgsConstructor;
@@ -67,10 +68,14 @@ public class ShiftService {
      * @return the created shift with generated id and creation date
      * @throws ResourceNotFoundException if the employee from the request does not exist
      * @throws IllegalArgumentException  if the end time is not after the start time
+     * @throws ShiftOverlapException     if the employee already has a shift in this time range
      */
     public ShiftResponse create(ShiftRequest shiftRequest) {
         Employee employee = employeeService.getEntityById(shiftRequest.employeeId());
         Shift shift = mapper.toEntity(shiftRequest, employee);
+        if (repository.existsOverlappingShift(employee.getId(), shift.getStartsAt(), shift.getEndsAt())) {
+            throw new ShiftOverlapException();
+        }
         Shift savedShift = repository.save(shift);
 
         return mapper.toResponse(savedShift);

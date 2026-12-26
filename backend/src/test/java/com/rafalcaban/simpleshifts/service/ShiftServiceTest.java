@@ -6,6 +6,7 @@ import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.entity.Shift;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
+import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
 import com.rafalcaban.simpleshifts.mapper.ShiftMapper;
 import com.rafalcaban.simpleshifts.repository.ShiftRepository;
 import org.junit.jupiter.api.Test;
@@ -137,6 +138,19 @@ class ShiftServiceTest {
         assertThatThrownBy(() -> service.create(new ShiftRequest(99L, STARTS_AT, ENDS_AT)))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowWhenCreatingOverlappingShift() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        when(employeeService.getEntityById(1L)).thenReturn(jan);
+        when(repository.existsOverlappingShift(1L, STARTS_AT, ENDS_AT)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(ShiftOverlapException.class)
+                .hasMessage("Employee already has a shift in this time range");
 
         verify(repository, never()).save(any());
     }
