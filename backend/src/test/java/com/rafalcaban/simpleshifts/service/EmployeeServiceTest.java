@@ -37,7 +37,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldReturnAllEmployees() {
-        when(repository.findAll()).thenReturn(List.of(
+        when(repository.findAllByAnonymizedAtIsNull()).thenReturn(List.of(
                 new Employee("Jan", "Kowalski"),
                 new Employee("Anna", "Nowak")));
 
@@ -51,7 +51,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldReturnEmptyListWhenNoEmployees() {
-        when(repository.findAll()).thenReturn(List.of());
+        when(repository.findAllByAnonymizedAtIsNull()).thenReturn(List.of());
 
         List<EmployeeResponse> responses = service.getAll();
 
@@ -62,7 +62,7 @@ class EmployeeServiceTest {
     void shouldReturnEmployeeWhenFound() {
         Employee employee = new Employee("Jan", "Kowalski");
         ReflectionTestUtils.setField(employee, "id", 50L);
-        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+        when(repository.findByIdAndAnonymizedAtIsNull(50L)).thenReturn(Optional.of(employee));
 
         EmployeeResponse response = service.getById(50L);
 
@@ -72,7 +72,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldThrowWhenEmployeeNotFound() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+        when(repository.findByIdAndAnonymizedAtIsNull(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -111,7 +111,7 @@ class EmployeeServiceTest {
         Employee employee = new Employee("Jan", "Nowak");
         ReflectionTestUtils.setField(employee, "id", 1L);
 
-        when(repository.findById(1L)).thenReturn(Optional.of(employee));
+        when(repository.findByIdAndAnonymizedAtIsNull(1L)).thenReturn(Optional.of(employee));
         when(repository.save(employee)).thenReturn(employee);
 
         EmployeeResponse employeeResponse = service.update(1L, new EmployeeRequest("Maria", "Nowak", "Maria Nowak"));
@@ -124,7 +124,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldThrowWhenUpdatingEmployeeThatDoesNotExist() {
-        when(repository.findById(1L)).thenReturn(Optional.empty());
+        when(repository.findByIdAndAnonymizedAtIsNull(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.update(1L, new EmployeeRequest("Jan", "Nowak", "Jan Nowak")))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -139,7 +139,7 @@ class EmployeeServiceTest {
         Employee employee = new Employee("Jan", "Nowak");
         ReflectionTestUtils.setField(employee, "id", 1L);
 
-        when(repository.findById(1L)).thenReturn(Optional.of(employee));
+        when(repository.findByIdAndAnonymizedAtIsNull(1L)).thenReturn(Optional.of(employee));
 
         assertThatThrownBy(() -> service.update(1L, employeeToUpdate))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -151,7 +151,7 @@ class EmployeeServiceTest {
     void shouldActivateEmployeeAndSaveItToDb() {
         Employee employee = new Employee("Jan", "Kowalski");
         employee.deactivate();
-        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+        when(repository.findByIdAndAnonymizedAtIsNull(50L)).thenReturn(Optional.of(employee));
         when(repository.save(employee)).thenReturn(employee);
 
         EmployeeResponse response = service.activate(50L);
@@ -162,7 +162,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldThrowWhenActivatingEmployeeThatDoesNotExist() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+        when(repository.findByIdAndAnonymizedAtIsNull(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.activate(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -173,7 +173,7 @@ class EmployeeServiceTest {
     @Test
     void shouldDeactivateEmployeeAndSaveItToDb() {
         Employee employee = new Employee("Jan", "Kowalski");
-        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+        when(repository.findByIdAndAnonymizedAtIsNull(50L)).thenReturn(Optional.of(employee));
         when(repository.save(employee)).thenReturn(employee);
 
         EmployeeResponse response = service.deactivate(50L);
@@ -184,7 +184,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldThrowWhenDeactivatingEmployeeThatDoesNotExist() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+        when(repository.findByIdAndAnonymizedAtIsNull(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.deactivate(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -193,29 +193,33 @@ class EmployeeServiceTest {
     }
 
     @Test
-    void shouldDeleteEmployeeWhenFound() {
-        when(repository.existsById(50L)).thenReturn(true);
+    void shouldAnonymizeEmployeeAndSaveItToDb() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        when(repository.findByIdAndAnonymizedAtIsNull(50L)).thenReturn(Optional.of(employee));
 
-        service.delete(50L);
+        service.anonymize(50L);
 
-        verify(repository).deleteById(50L);
+        assertThat(employee.getDisplayName()).isEqualTo("Deleted employee");
+        assertThat(employee.getAnonymizedAt()).isNotNull();
+        verify(repository).save(employee);
+        verify(repository, never()).deleteById(any());
     }
 
     @Test
-    void shouldThrowWhenDeletingEmployeeThatDoesNotExist() {
-        when(repository.existsById(99L)).thenReturn(false);
+    void shouldThrowWhenAnonymizingEmployeeThatDoesNotExist() {
+        when(repository.findByIdAndAnonymizedAtIsNull(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.delete(99L))
+        assertThatThrownBy(() -> service.anonymize(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
 
-        verify(repository, never()).deleteById(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
     void shouldReturnEntityWhenFound() {
         Employee employee = new Employee("Jan", "Kowalski");
-        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+        when(repository.findByIdAndAnonymizedAtIsNull(50L)).thenReturn(Optional.of(employee));
 
         Employee found = service.getEntityById(50L);
 
@@ -224,7 +228,7 @@ class EmployeeServiceTest {
 
     @Test
     void shouldThrowWhenEntityNotFound() {
-        when(repository.findById(99L)).thenReturn(Optional.empty());
+        when(repository.findByIdAndAnonymizedAtIsNull(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getEntityById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
