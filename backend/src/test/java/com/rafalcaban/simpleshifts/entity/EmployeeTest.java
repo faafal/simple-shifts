@@ -22,6 +22,13 @@ class EmployeeTest {
     }
 
     @Test
+    void shouldSetActiveToTrueOnCreate() {
+        Employee employee = new Employee("Jan", "Kowalski");
+
+        assertThat(employee.isActive()).isTrue();
+    }
+
+    @Test
     void shouldKeepProvidedDisplayName() {
         Employee employee = new Employee("Jan", "Kowalski", "Janek");
 

@@ -28,6 +28,9 @@ public class Employee {
     @Column(nullable = false)
     private String displayName;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
