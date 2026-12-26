@@ -91,4 +91,25 @@ class ShiftRepositoryTest {
         assertThat(shiftRepository.existsOverlappingShift(anna.getId(), STARTS_AT, ENDS_AT))
                 .isFalse();
     }
+
+    @Test
+    void shouldAllowUpdateWhenNewTimeOverlapsOnlyTheSameShift() {
+        Employee jan = entityManager.persist(new Employee("Jan", "Kowalski"));
+        Shift shift = entityManager.persist(new Shift(jan, STARTS_AT, ENDS_AT));
+
+        assertThat(shiftRepository.canUpdateShift(
+                shift.getId(), jan.getId(), STARTS_AT.plusHours(1), ENDS_AT.plusHours(1)))
+                .isTrue();
+    }
+
+    @Test
+    void shouldNotAllowUpdateWhenNewTimeOverlapsAnotherShift() {
+        Employee jan = entityManager.persist(new Employee("Jan", "Kowalski"));
+        Shift shift = entityManager.persist(new Shift(jan, STARTS_AT, ENDS_AT));
+        entityManager.persist(new Shift(jan, STARTS_AT.plusDays(1), ENDS_AT.plusDays(1)));
+
+        assertThat(shiftRepository.canUpdateShift(
+                shift.getId(), jan.getId(), STARTS_AT.plusDays(1), ENDS_AT.plusDays(1)))
+                .isFalse();
+    }
 }

@@ -28,4 +28,24 @@ public interface ShiftRepository extends JpaRepository<Shift, Long> {
               AND s.endsAt > :startsAt
             """)
     boolean existsOverlappingShift(Long employeeId, LocalDateTime startsAt, LocalDateTime endsAt);
+
+    /**
+     * Checks whether the shift can be updated to the given employee and time range.
+     * It can, as long as the employee has no other shift that overlaps the new time range.
+     *
+     * @param shiftId    id of the shift to update
+     * @param employeeId id of the employee after the update
+     * @param startsAt   new start time
+     * @param endsAt     new end time
+     * @return true if the shift can be updated
+     */
+    @Query("""
+            SELECT COUNT(s) = 0
+            FROM Shift s
+            WHERE s.id <> :shiftId
+              AND s.employee.id = :employeeId
+              AND s.startsAt < :endsAt
+              AND s.endsAt > :startsAt
+            """)
+    boolean canUpdateShift(Long shiftId, Long employeeId, LocalDateTime startsAt, LocalDateTime endsAt);
 }
