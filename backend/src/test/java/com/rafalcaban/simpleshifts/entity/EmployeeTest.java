@@ -119,4 +119,42 @@ class EmployeeTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage(expectedMessage);
     }
+
+    @Test
+    void shouldBeInactiveAfterDeactivation() {
+        Employee employee = new Employee("Jan", "Kowalski");
+
+        employee.deactivate();
+
+        assertThat(employee.isActive()).isFalse();
+    }
+
+    @Test
+    void shouldBeActiveAgainAfterActivation() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        employee.deactivate();
+
+        employee.activate();
+
+        assertThat(employee.isActive()).isTrue();
+    }
+
+    @Test
+    void shouldStayInactiveWhenDeactivatedTwice() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        employee.deactivate();
+
+        employee.deactivate();
+
+        assertThat(employee.isActive()).isFalse();
+    }
+
+    @Test
+    void shouldStayActiveWhenActivatedWhileActive() {
+        Employee employee = new Employee("Jan", "Kowalski");
+
+        employee.activate();
+
+        assertThat(employee.isActive()).isTrue();
+    }
 }

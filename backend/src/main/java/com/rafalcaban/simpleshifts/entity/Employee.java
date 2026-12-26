@@ -56,6 +56,14 @@ public class Employee {
                 : requireNotBlank(displayName, ValidationMessages.DISPLAY_NAME_BLANK);
     }
 
+    public void activate() {
+        this.active = true;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
+
     private static String requireNotBlank(String value, String message) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(message);

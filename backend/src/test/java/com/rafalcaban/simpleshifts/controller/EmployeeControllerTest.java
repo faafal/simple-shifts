@@ -226,6 +226,48 @@ class EmployeeControllerTest {
     }
 
     @Test
+    void shouldActivateEmployeeWhenFound() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.activate(50L))
+                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", true, createdAt));
+
+        mockMvc.perform(post("/api/v1/employees/50/activate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(50))
+                .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenActivatingEmployeeThatDoesNotExist() throws Exception {
+        when(service.activate(99L)).thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        mockMvc.perform(post("/api/v1/employees/99/activate"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+
+    @Test
+    void shouldDeactivateEmployeeWhenFound() throws Exception {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        when(service.deactivate(50L))
+                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", false, createdAt));
+
+        mockMvc.perform(post("/api/v1/employees/50/deactivate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(50))
+                .andExpect(jsonPath("$.active").value(false));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeactivatingEmployeeThatDoesNotExist() throws Exception {
+        when(service.deactivate(99L)).thenThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L));
+
+        mockMvc.perform(post("/api/v1/employees/99/deactivate"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Employee not found for id: 99"));
+    }
+
+    @Test
     void shouldDeleteEmployeeWhenFound() throws Exception {
         mockMvc.perform(delete("/api/v1/employees/50"))
                 .andExpect(status().isNoContent());

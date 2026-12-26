@@ -77,6 +77,34 @@ public class EmployeeService {
     }
 
     /**
+     * Activates the employee with the given id. Does nothing if the employee is already active.
+     *
+     * @param id id of the employee to activate
+     * @return the active employee
+     * @throws ResourceNotFoundException if no employee with the given id exists
+     */
+    public EmployeeResponse activate(Long id) {
+        Employee employee = getEntityById(id);
+        employee.activate();
+
+        return mapper.toResponse(repository.save(employee));
+    }
+
+    /**
+     * Deactivates the employee with the given id. Does nothing if the employee is already inactive.
+     *
+     * @param id id of the employee to deactivate
+     * @return the inactive employee
+     * @throws ResourceNotFoundException if no employee with the given id exists
+     */
+    public EmployeeResponse deactivate(Long id) {
+        Employee employee = getEntityById(id);
+        employee.deactivate();
+
+        return mapper.toResponse(repository.save(employee));
+    }
+
+    /**
      * Deletes the employee with the given id.
      *
      * @param id id of the employee to delete

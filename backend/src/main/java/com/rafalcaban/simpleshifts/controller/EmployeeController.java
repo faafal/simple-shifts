@@ -64,6 +64,22 @@ public class EmployeeController {
         return ResponseEntity.status(HttpStatus.OK).body(service.update(id, employeeRequest));
     }
 
+    @Operation(summary = "Activate employee", description = "Can be repeated safely, an employee that is already active stays active")
+    @ApiResponse(responseCode = "200", description = "Employee is active")
+    @NotFoundResponse
+    @PostMapping("/{id}/activate")
+    public ResponseEntity<EmployeeResponse> activate(@PathVariable Long id) {
+        return ResponseEntity.ok(service.activate(id));
+    }
+
+    @Operation(summary = "Deactivate employee", description = "Can be repeated safely, an employee that is already inactive stays inactive")
+    @ApiResponse(responseCode = "200", description = "Employee is inactive")
+    @NotFoundResponse
+    @PostMapping("/{id}/deactivate")
+    public ResponseEntity<EmployeeResponse> deactivate(@PathVariable Long id) {
+        return ResponseEntity.ok(service.deactivate(id));
+    }
+
     @Operation(summary = "Delete employee by id")
     @ApiResponse(responseCode = "204", description = "Employee deleted")
     @NotFoundResponse
