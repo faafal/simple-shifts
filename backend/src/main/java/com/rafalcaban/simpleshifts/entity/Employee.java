@@ -28,6 +28,9 @@ public class Employee {
     @Column(nullable = false)
     private String displayName;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -51,6 +54,14 @@ public class Employee {
         this.displayName = displayName == null
                 ? this.firstName + " " + this.lastName
                 : requireNotBlank(displayName, ValidationMessages.DISPLAY_NAME_BLANK);
+    }
+
+    public void activate() {
+        this.active = true;
+    }
+
+    public void deactivate() {
+        this.active = false;
     }
 
     private static String requireNotBlank(String value, String message) {

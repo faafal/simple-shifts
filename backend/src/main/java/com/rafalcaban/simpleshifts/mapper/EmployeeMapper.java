@@ -21,6 +21,7 @@ public class EmployeeMapper {
                 employee.getFirstName(),
                 employee.getLastName(),
                 employee.getDisplayName(),
+                employee.isActive(),
                 employee.getCreatedAt()
         );
     }

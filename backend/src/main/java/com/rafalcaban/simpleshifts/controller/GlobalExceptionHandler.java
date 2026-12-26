@@ -1,5 +1,6 @@
 package com.rafalcaban.simpleshifts.controller;
 
+import com.rafalcaban.simpleshifts.exception.InactiveEmployeeException;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ShiftOverlapException.class)
     public ProblemDetail shiftOverlap(ShiftOverlapException exception) {
+        return createProblem(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(InactiveEmployeeException.class)
+    public ProblemDetail inactiveEmployee(InactiveEmployeeException exception) {
         return createProblem(HttpStatus.CONFLICT, exception.getMessage());
     }
 

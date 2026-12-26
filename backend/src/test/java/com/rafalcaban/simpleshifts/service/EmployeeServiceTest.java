@@ -148,6 +148,51 @@ class EmployeeServiceTest {
     }
 
     @Test
+    void shouldActivateEmployeeAndSaveItToDb() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        employee.deactivate();
+        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+        when(repository.save(employee)).thenReturn(employee);
+
+        EmployeeResponse response = service.activate(50L);
+
+        assertThat(response.active()).isTrue();
+        verify(repository).save(employee);
+    }
+
+    @Test
+    void shouldThrowWhenActivatingEmployeeThatDoesNotExist() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.activate(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldDeactivateEmployeeAndSaveItToDb() {
+        Employee employee = new Employee("Jan", "Kowalski");
+        when(repository.findById(50L)).thenReturn(Optional.of(employee));
+        when(repository.save(employee)).thenReturn(employee);
+
+        EmployeeResponse response = service.deactivate(50L);
+
+        assertThat(response.active()).isFalse();
+        verify(repository).save(employee);
+    }
+
+    @Test
+    void shouldThrowWhenDeactivatingEmployeeThatDoesNotExist() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deactivate(99L))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Employee not found for id: 99");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void shouldDeleteEmployeeWhenFound() {
         when(repository.existsById(50L)).thenReturn(true);
 

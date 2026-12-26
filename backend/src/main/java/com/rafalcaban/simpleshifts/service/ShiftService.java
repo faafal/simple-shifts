@@ -4,6 +4,7 @@ import com.rafalcaban.simpleshifts.dto.ShiftRequest;
 import com.rafalcaban.simpleshifts.dto.ShiftResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.entity.Shift;
+import com.rafalcaban.simpleshifts.exception.InactiveEmployeeException;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
 import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
@@ -68,10 +69,14 @@ public class ShiftService {
      * @return the created shift with generated id and creation date
      * @throws ResourceNotFoundException if the employee from the request does not exist
      * @throws IllegalArgumentException  if the end time is not after the start time
+     * @throws InactiveEmployeeException if the employee is inactive
      * @throws ShiftOverlapException     if the employee already has a shift in this time range
      */
     public ShiftResponse create(ShiftRequest shiftRequest) {
         Employee employee = employeeService.getEntityById(shiftRequest.employeeId());
+        if (!employee.isActive()) {
+            throw new InactiveEmployeeException();
+        }
         Shift shift = mapper.toEntity(shiftRequest, employee);
         if (repository.existsOverlappingShift(employee.getId(), shift.getStartsAt(), shift.getEndsAt())) {
             throw new ShiftOverlapException();
@@ -83,18 +88,24 @@ public class ShiftService {
 
     /**
      * Replaces the employee and the times of an existing shift. The id and creation date stay unchanged.
+     * The times can be changed even if the employee of the shift is inactive.
      *
      * @param id           id of the shift to update
      * @param shiftRequest new data of the shift
      * @return the updated shift
      * @throws ResourceNotFoundException if the shift or the employee from the request does not exist
      * @throws IllegalArgumentException  if the end time is not after the start time
+     * @throws InactiveEmployeeException if the shift is moved to an inactive employee
      * @throws ShiftOverlapException     if the employee already has another shift in this time range
      */
     public ShiftResponse update(Long id, ShiftRequest shiftRequest) {
         Shift shift = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(ResourceType.SHIFT, id));
         Employee employee = employeeService.getEntityById(shiftRequest.employeeId());
+        boolean employeeChanged = !shift.getEmployee().getId().equals(employee.getId());
+        if (employeeChanged && !employee.isActive()) {
+            throw new InactiveEmployeeException();
+        }
         if (!repository.canUpdateShift(id, employee.getId(), shiftRequest.startsAt(), shiftRequest.endsAt())) {
             throw new ShiftOverlapException();
         }
