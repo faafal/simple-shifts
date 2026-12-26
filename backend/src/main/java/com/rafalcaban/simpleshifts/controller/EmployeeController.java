@@ -80,12 +80,13 @@ public class EmployeeController {
         return ResponseEntity.ok(service.deactivate(id));
     }
 
-    @Operation(summary = "Delete employee by id")
-    @ApiResponse(responseCode = "204", description = "Employee deleted")
+    @Operation(summary = "Delete employee by id",
+            description = "Replaces the personal data with neutral values, cannot be undone. Shifts of the employee stay unchanged")
+    @ApiResponse(responseCode = "204", description = "Personal data of the employee removed")
     @NotFoundResponse
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.delete(id);
+    public ResponseEntity<Void> anonymize(@PathVariable Long id) {
+        service.anonymize(id);
         return ResponseEntity.noContent().build();
     }
 }

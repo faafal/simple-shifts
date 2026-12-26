@@ -268,16 +268,16 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void shouldDeleteEmployeeWhenFound() throws Exception {
+    void shouldAnonymizeEmployeeWhenDeleted() throws Exception {
         mockMvc.perform(delete("/api/v1/employees/50"))
                 .andExpect(status().isNoContent());
 
-        verify(service).delete(50L);
+        verify(service).anonymize(50L);
     }
 
     @Test
     void shouldReturnNotFoundWhenDeletingEmployeeThatDoesNotExist() throws Exception {
-        doThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L)).when(service).delete(99L);
+        doThrow(new ResourceNotFoundException(ResourceType.EMPLOYEE, 99L)).when(service).anonymize(99L);
 
         mockMvc.perform(delete("/api/v1/employees/99"))
                 .andExpect(status().isNotFound())

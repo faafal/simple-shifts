@@ -10,6 +10,7 @@ import com.rafalcaban.simpleshifts.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -20,12 +21,12 @@ public class EmployeeService {
     private final EmployeeMapper mapper;
 
     /**
-     * Returns all employees.
+     * Returns all employees, without the anonymized ones.
      *
      * @return list of employees, empty if there are none
      */
     public List<EmployeeResponse> getAll() {
-        return repository.findAll().stream()
+        return repository.findAllByAnonymizedAtIsNull().stream()
                 .map(mapper::toResponse)
                 .toList();
     }
@@ -38,10 +39,7 @@ public class EmployeeService {
      * @throws ResourceNotFoundException if no employee with the given id exists
      */
     public EmployeeResponse getById(Long id) {
-        Employee employee = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
-
-        return mapper.toResponse(employee);
+        return mapper.toResponse(getEntityById(id));
     }
 
     /**
@@ -71,7 +69,7 @@ public class EmployeeService {
      * @throws IllegalArgumentException  if any of the provided names is blank
      */
     public EmployeeResponse update(Long id, EmployeeRequest employeeRequest) {
-        Employee employee = repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
+        Employee employee = getEntityById(id);
         employee.update(employeeRequest.firstName(), employeeRequest.lastName(), employeeRequest.displayName());
         return mapper.toResponse(repository.save(employee));
     }
@@ -105,26 +103,28 @@ public class EmployeeService {
     }
 
     /**
-     * Deletes the employee with the given id.
+     * Anonymizes the employee with the given id. The personal data is replaced with neutral values,
+     * but the employee stays in the database, so their shifts stay unchanged. This cannot be undone.
      *
-     * @param id id of the employee to delete
-     * @throws ResourceNotFoundException if no employee with the given id exists
+     * @param id id of the employee to anonymize
+     * @throws ResourceNotFoundException if no employee with the given id exists or they were already anonymized
      */
-    public void delete(Long id) {
-        if (!repository.existsById(id)) {
-            throw new ResourceNotFoundException(ResourceType.EMPLOYEE, id);
-        }
-        repository.deleteById(id);
+    public void anonymize(Long id) {
+        Employee employee = getEntityById(id);
+        employee.anonymize(Instant.now());
+        repository.save(employee);
     }
 
     /**
      * Returns the employee entity with the given id, for use by other services.
+     * An anonymized employee is treated as missing.
      *
      * @param id id of the employee
      * @return the found employee entity
      * @throws ResourceNotFoundException if no employee with the given id exists
      */
     Employee getEntityById(Long id) {
-        return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
+        return repository.findByIdAndAnonymizedAtIsNull(id)
+                .orElseThrow(() -> new ResourceNotFoundException(ResourceType.EMPLOYEE, id));
     }
 }
