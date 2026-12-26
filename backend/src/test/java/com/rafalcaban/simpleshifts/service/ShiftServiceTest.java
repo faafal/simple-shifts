@@ -4,6 +4,7 @@ import com.rafalcaban.simpleshifts.dto.ShiftRequest;
 import com.rafalcaban.simpleshifts.dto.ShiftResponse;
 import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.entity.Shift;
+import com.rafalcaban.simpleshifts.exception.InactiveEmployeeException;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
 import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
@@ -156,6 +157,19 @@ class ShiftServiceTest {
     }
 
     @Test
+    void shouldThrowWhenCreatingShiftForInactiveEmployee() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        jan.deactivate();
+        when(employeeService.getEntityById(1L)).thenReturn(jan);
+
+        assertThatThrownBy(() -> service.create(new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(InactiveEmployeeException.class)
+                .hasMessage("Inactive employee cannot get new shifts");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void shouldUpdateShift() {
         Employee jan = createEmployee(1L, "Jan", "Kowalski");
         Employee anna = createEmployee(2L, "Anna", "Nowak");
@@ -217,6 +231,40 @@ class ShiftServiceTest {
         assertThat(shift.getStartsAt()).isEqualTo(STARTS_AT);
         assertThat(shift.getEndsAt()).isEqualTo(ENDS_AT);
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowWhenMovingShiftToInactiveEmployee() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        Employee anna = createEmployee(2L, "Anna", "Nowak");
+        anna.deactivate();
+        Shift shift = createShift(10L, jan);
+        when(repository.findById(10L)).thenReturn(Optional.of(shift));
+        when(employeeService.getEntityById(2L)).thenReturn(anna);
+
+        assertThatThrownBy(() -> service.update(10L, new ShiftRequest(2L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(InactiveEmployeeException.class)
+                .hasMessage("Inactive employee cannot get new shifts");
+
+        assertThat(shift.getEmployee()).isSameAs(jan);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldChangeTimesOfShiftWhenItsEmployeeIsInactive() {
+        Employee anna = createEmployee(2L, "Anna", "Nowak");
+        anna.deactivate();
+        Shift shift = createShift(10L, anna);
+        LocalDateTime newEndsAt = ENDS_AT.minusHours(4);
+        when(repository.findById(10L)).thenReturn(Optional.of(shift));
+        when(employeeService.getEntityById(2L)).thenReturn(anna);
+        when(repository.canUpdateShift(10L, 2L, STARTS_AT, newEndsAt)).thenReturn(true);
+        when(repository.save(shift)).thenReturn(shift);
+
+        ShiftResponse response = service.update(10L, new ShiftRequest(2L, STARTS_AT, newEndsAt));
+
+        assertThat(response.employeeId()).isEqualTo(2L);
+        assertThat(response.endsAt()).isEqualTo(newEndsAt);
     }
 
     @Test
