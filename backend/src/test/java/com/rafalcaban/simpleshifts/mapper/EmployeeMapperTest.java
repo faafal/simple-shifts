@@ -53,6 +53,6 @@ class EmployeeMapperTest {
         EmployeeResponse response = mapper.toResponse(employee);
 
         assertThat(response)
-                .isEqualTo(new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", createdAt));
+                .isEqualTo(new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", true, createdAt));
     }
 }

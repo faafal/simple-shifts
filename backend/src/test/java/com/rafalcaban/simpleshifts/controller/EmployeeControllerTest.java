@@ -44,8 +44,8 @@ class EmployeeControllerTest {
         Instant janCreatedAt = Instant.parse("2026-01-15T10:00:00Z");
         Instant annaCreatedAt = Instant.parse("2026-02-20T12:30:00Z");
         when(service.getAll()).thenReturn(List.of(
-                new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", janCreatedAt),
-                new EmployeeResponse(2L, "Anna", "Nowak", "Ania", annaCreatedAt)));
+                new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", true, janCreatedAt),
+                new EmployeeResponse(2L, "Anna", "Nowak", "Ania", false, annaCreatedAt)));
 
         mockMvc.perform(get("/api/v1/employees"))
                 .andExpect(status().isOk())
@@ -54,11 +54,13 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$[0].firstName").value("Jan"))
                 .andExpect(jsonPath("$[0].lastName").value("Kowalski"))
                 .andExpect(jsonPath("$[0].displayName").value("Janek"))
+                .andExpect(jsonPath("$[0].active").value(true))
                 .andExpect(jsonPath("$[0].createdAt").value("2026-01-15T10:00:00Z"))
                 .andExpect(jsonPath("$[1].id").value(2))
                 .andExpect(jsonPath("$[1].firstName").value("Anna"))
                 .andExpect(jsonPath("$[1].lastName").value("Nowak"))
                 .andExpect(jsonPath("$[1].displayName").value("Ania"))
+                .andExpect(jsonPath("$[1].active").value(false))
                 .andExpect(jsonPath("$[1].createdAt").value("2026-02-20T12:30:00Z"));
     }
 
@@ -75,7 +77,7 @@ class EmployeeControllerTest {
     void shouldReturnEmployeeWhenFound() throws Exception {
         Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
         when(service.getById(50L))
-                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", createdAt));
+                .thenReturn(new EmployeeResponse(50L, "Jan", "Kowalski", "Janek", true, createdAt));
 
         mockMvc.perform(get("/api/v1/employees/50"))
                 .andExpect(status().isOk())
@@ -83,6 +85,7 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.firstName").value("Jan"))
                 .andExpect(jsonPath("$.lastName").value("Kowalski"))
                 .andExpect(jsonPath("$.displayName").value("Janek"))
+                .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
     }
 
@@ -100,7 +103,7 @@ class EmployeeControllerTest {
     void shouldCreateEmployee() throws Exception {
         Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
         when(service.create(new EmployeeRequest("Jan", "Kowalski", "Janek")))
-                .thenReturn(new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", createdAt));
+                .thenReturn(new EmployeeResponse(1L, "Jan", "Kowalski", "Janek", true, createdAt));
 
         mockMvc.perform(post("/api/v1/employees")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -117,6 +120,7 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.firstName").value("Jan"))
                 .andExpect(jsonPath("$.lastName").value("Kowalski"))
                 .andExpect(jsonPath("$.displayName").value("Janek"))
+                .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
     }
 
@@ -167,7 +171,7 @@ class EmployeeControllerTest {
     void shouldUpdateEmployeeWhenFound() throws Exception {
         Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
         when(service.update(1L, new EmployeeRequest("Maria", "Nowak", "Marysia")))
-                .thenReturn(new EmployeeResponse(1L, "Maria", "Nowak", "Marysia", createdAt));
+                .thenReturn(new EmployeeResponse(1L, "Maria", "Nowak", "Marysia", true, createdAt));
 
         mockMvc.perform(put("/api/v1/employees/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -183,6 +187,7 @@ class EmployeeControllerTest {
                 .andExpect(jsonPath("$.firstName").value("Maria"))
                 .andExpect(jsonPath("$.lastName").value("Nowak"))
                 .andExpect(jsonPath("$.displayName").value("Marysia"))
+                .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.createdAt").value("2026-01-15T10:00:00Z"));
     }
 
