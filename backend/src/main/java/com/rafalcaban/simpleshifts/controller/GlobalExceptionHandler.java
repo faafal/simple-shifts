@@ -1,6 +1,7 @@
 package com.rafalcaban.simpleshifts.controller;
 
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
+import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -18,6 +19,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail resourceNotFound(ResourceNotFoundException exception) {
         return createProblem(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(ShiftOverlapException.class)
+    public ProblemDetail shiftOverlap(ShiftOverlapException exception) {
+        return createProblem(HttpStatus.CONFLICT, exception.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

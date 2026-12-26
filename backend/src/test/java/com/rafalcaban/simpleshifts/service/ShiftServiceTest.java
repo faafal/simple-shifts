@@ -6,6 +6,7 @@ import com.rafalcaban.simpleshifts.entity.Employee;
 import com.rafalcaban.simpleshifts.entity.Shift;
 import com.rafalcaban.simpleshifts.exception.ResourceNotFoundException;
 import com.rafalcaban.simpleshifts.exception.ResourceType;
+import com.rafalcaban.simpleshifts.exception.ShiftOverlapException;
 import com.rafalcaban.simpleshifts.mapper.ShiftMapper;
 import com.rafalcaban.simpleshifts.repository.ShiftRepository;
 import org.junit.jupiter.api.Test;
@@ -142,6 +143,19 @@ class ShiftServiceTest {
     }
 
     @Test
+    void shouldThrowWhenCreatingOverlappingShift() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        when(employeeService.getEntityById(1L)).thenReturn(jan);
+        when(repository.existsOverlappingShift(1L, STARTS_AT, ENDS_AT)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(new ShiftRequest(1L, STARTS_AT, ENDS_AT)))
+                .isInstanceOf(ShiftOverlapException.class)
+                .hasMessage("Employee already has a shift in this time range");
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void shouldUpdateShift() {
         Employee jan = createEmployee(1L, "Jan", "Kowalski");
         Employee anna = createEmployee(2L, "Anna", "Nowak");
@@ -150,6 +164,7 @@ class ShiftServiceTest {
 
         when(repository.findById(10L)).thenReturn(Optional.of(shift));
         when(employeeService.getEntityById(2L)).thenReturn(anna);
+        when(repository.canUpdateShift(10L, 2L, request.startsAt(), request.endsAt())).thenReturn(true);
         when(repository.save(shift)).thenReturn(shift);
 
         ShiftResponse response = service.update(10L, request);
@@ -182,6 +197,25 @@ class ShiftServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Employee not found for id: 99");
 
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowWhenUpdatedShiftOverlapsAnotherOne() {
+        Employee jan = createEmployee(1L, "Jan", "Kowalski");
+        Shift shift = createShift(10L, jan);
+        LocalDateTime newStartsAt = STARTS_AT.plusDays(1);
+        LocalDateTime newEndsAt = ENDS_AT.plusDays(1);
+        when(repository.findById(10L)).thenReturn(Optional.of(shift));
+        when(employeeService.getEntityById(1L)).thenReturn(jan);
+        when(repository.canUpdateShift(10L, 1L, newStartsAt, newEndsAt)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.update(10L, new ShiftRequest(1L, newStartsAt, newEndsAt)))
+                .isInstanceOf(ShiftOverlapException.class)
+                .hasMessage("Employee already has a shift in this time range");
+
+        assertThat(shift.getStartsAt()).isEqualTo(STARTS_AT);
+        assertThat(shift.getEndsAt()).isEqualTo(ENDS_AT);
         verify(repository, never()).save(any());
     }
 

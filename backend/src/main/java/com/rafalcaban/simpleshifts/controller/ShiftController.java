@@ -3,6 +3,7 @@ package com.rafalcaban.simpleshifts.controller;
 import com.rafalcaban.simpleshifts.dto.ShiftRequest;
 import com.rafalcaban.simpleshifts.dto.ShiftResponse;
 import com.rafalcaban.simpleshifts.openapi.BadRequestResponse;
+import com.rafalcaban.simpleshifts.openapi.ConflictResponse;
 import com.rafalcaban.simpleshifts.openapi.NotFoundResponse;
 import com.rafalcaban.simpleshifts.service.ShiftService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -59,6 +60,7 @@ public class ShiftController {
     @ApiResponse(responseCode = "201", description = "Shift created")
     @BadRequestResponse
     @NotFoundResponse
+    @ConflictResponse
     @PostMapping
     public ResponseEntity<ShiftResponse> create(@Valid @RequestBody ShiftRequest shiftRequest) {
         ShiftResponse response = service.create(shiftRequest);
@@ -74,6 +76,7 @@ public class ShiftController {
     @ApiResponse(responseCode = "200", description = "Shift updated")
     @BadRequestResponse
     @NotFoundResponse
+    @ConflictResponse
     @PutMapping("/{id}")
     public ResponseEntity<ShiftResponse> update(@PathVariable Long id, @Valid @RequestBody ShiftRequest shiftRequest) {
         return ResponseEntity.ok(service.update(id, shiftRequest));
