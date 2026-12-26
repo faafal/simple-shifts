@@ -157,4 +157,23 @@ class EmployeeTest {
 
         assertThat(employee.isActive()).isTrue();
     }
+
+    @Test
+    void shouldReplacePersonalDataWhenAnonymized() {
+        Instant createdAt = Instant.parse("2026-01-15T10:00:00Z");
+        Instant anonymizedAt = Instant.parse("2026-03-01T12:00:00Z");
+        Employee employee = new Employee("Jan", "Kowalski", "Janek");
+        ReflectionTestUtils.setField(employee, "id", 1L);
+        ReflectionTestUtils.setField(employee, "createdAt", createdAt);
+
+        employee.anonymize(anonymizedAt);
+
+        assertThat(employee.getFirstName()).isEqualTo("Deleted");
+        assertThat(employee.getLastName()).isEqualTo("Employee");
+        assertThat(employee.getDisplayName()).isEqualTo("Deleted employee");
+        assertThat(employee.getAnonymizedAt()).isEqualTo(anonymizedAt);
+        assertThat(employee.isActive()).isFalse();
+        assertThat(employee.getId()).isEqualTo(1L);
+        assertThat(employee.getCreatedAt()).isEqualTo(createdAt);
+    }
 }

@@ -15,6 +15,10 @@ import java.time.Instant;
 @Entity
 public class Employee {
 
+    private static final String ANONYMIZED_FIRST_NAME = "Deleted";
+    private static final String ANONYMIZED_LAST_NAME = "Employee";
+    private static final String ANONYMIZED_DISPLAY_NAME = "Deleted employee";
+
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     private Long id;
@@ -34,6 +38,8 @@ public class Employee {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    private Instant anonymizedAt;
 
     protected Employee() {
     }
@@ -62,6 +68,19 @@ public class Employee {
 
     public void deactivate() {
         this.active = false;
+    }
+
+    /**
+     * Replaces the personal data with neutral values and deactivates the employee. This cannot be undone.
+     *
+     * @param anonymizedAt moment of the anonymization
+     */
+    public void anonymize(Instant anonymizedAt) {
+        this.firstName = ANONYMIZED_FIRST_NAME;
+        this.lastName = ANONYMIZED_LAST_NAME;
+        this.displayName = ANONYMIZED_DISPLAY_NAME;
+        this.anonymizedAt = anonymizedAt;
+        deactivate();
     }
 
     private static String requireNotBlank(String value, String message) {
